@@ -6,7 +6,13 @@
 
 ## 1. Local Profile Convention
 
-Users or teams may keep a lightweight local configuration (for example in a repository config file or personal dotfiles) stating:
+By default, treat the entire user environment (across all repositories, worktrees, and agent sessions) as **one unified wait graph** backed by a single user-level store—for example:
+- Profile: `$XDG_CONFIG_HOME/agent-wait-graph/profile.yaml` (or `~/.config/agent-wait-graph/profile.yaml`)
+- Default store: `$XDG_DATA_HOME/agent-wait-graph` (or `~/.local/share/agent-wait-graph`)
+
+Only create a separate per-project store when explicitly requested. Because multiple projects coexist in one store, qualify `subject` and `ref` values with project/repo locators (e.g., `pr:org/repo#102`, `release:org/repo@v1.1`).
+
+A local profile may state:
 - `owner`: Local namespace for IDs and bundle exports.
 - `store`: Where waits and events are persisted and in what format.
 - `ref_conventions` / `event_conventions`: Local naming patterns for external systems.

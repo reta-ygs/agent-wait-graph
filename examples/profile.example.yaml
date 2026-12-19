@@ -1,12 +1,15 @@
-# Example local profile for agent-wait-graph.
-# Copy and customize for your own workspace or user config.
+# Example user/environment profile for agent-wait-graph.
+# Typical location: ~/.config/agent-wait-graph/profile.yaml
+# By default, all work across repositories and agents in this environment
+# shares one single store unless explicitly scoped otherwise.
 # Everything here is local preference and NOT required by the skill specification.
 
 owner: alice
 
 store:
-  kind: markdown-yaml          # e.g., markdown-yaml | jsonl | sqlite | custom
-  path: .agent-wait-graph      # local directory (gitignored by default)
+  scope: environment                       # environment (default, all work in one place) | project
+  kind: markdown-yaml                      # e.g., markdown-yaml | jsonl | sqlite | custom
+  path: ~/.local/share/agent-wait-graph    # single environment-wide store directory
 
 conventions:
   # Optional URI schemes so references match cleanly across tools and teammates

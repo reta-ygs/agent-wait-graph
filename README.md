@@ -20,6 +20,7 @@ By matching `waiting_for` against `produces` (or `subject`), any agent or viewer
 
 ## Design Principles
 
+- **One environment-wide store by default**: Track all waits across repositories, worktrees, and agents in one shared location per environment (e.g., `~/.local/share/agent-wait-graph`) unless explicitly scoped to a single project.
 - **No mandatory database or storage format**: Store waits and events in Markdown, YAML, JSONL, SQLite, or an existing system—whatever fits your workflow.
 - **Open event taxonomy**: Define your own event types and URI-like `ref` schemes. Unknown fields and event types are preserved, not rejected.
 - **Renderer-agnostic visualization**: The skill defines *what views to compute*, never hardcoding a specific UI, chart library, or orchestrator.

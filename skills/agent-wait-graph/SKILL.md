@@ -10,29 +10,31 @@ Model and coordinate cross-task dependencies by recording only **what is being w
 ## Core Principles
 
 1. **Externalize state, store only waits**: Record subscriptions to future events (`Wait`) and observed facts (`Event`), not mirrored copies of external task states.
-2. **Store-agnostic & open taxonomy**: Never require a specific database, file format, event naming hierarchy, or visualization renderer. Preserve unknown fields and custom event types unchanged.
-3. **Interoperable boundary**: Regardless of local storage, import and export using the common JSON **Exchange Bundle** contract (`references/schema.md`).
-4. **Single-writer ownership**: Only mutate `Wait` records owned by the local user/agent (`owner`). Treat remote work as read-only references updated through events or imported bundles.
-5. **Private by default**: Default `visibility` to `"private"`. Never export private entries, local filesystem paths, credentials, or secrets into shared bundles.
+2. **One environment-wide store by default**: Unless explicitly instructed to isolate a specific project, manage **all** work across repositories, worktrees, and agents in a single store for the current environment. Do not ask the user to pre-select which projects to track, and do not scatter separate per-repo stores by default.
+3. **Store-agnostic & open taxonomy**: Never require a specific database, file format, event naming hierarchy, or visualization renderer. Preserve unknown fields and custom event types unchanged.
+4. **Interoperable boundary**: Regardless of local storage, import and export using the common JSON **Exchange Bundle** contract (`references/schema.md`).
+5. **Single-writer ownership**: Only mutate `Wait` records owned by the local user/agent (`owner`). Treat remote work as read-only references updated through events or imported bundles.
+6. **Private by default**: Default `visibility` to `"private"`. Never export private entries, local filesystem paths, credentials, or secrets into shared bundles.
 
 ## Workflow
 
-### 1. Resolve Local Profile
+### 1. Resolve Environment Store & Profile
 
-Before reading or writing data, check for a local configuration or user instruction specifying:
-- **Store**: Where and how `Wait` and `Event` records are persisted.
-- **Namespace / Owner**: The local `owner` identifier used to prefix IDs and avoid cross-user collisions.
-- **Conventions**: Preferred `ref` URI schemes and event type naming conventions.
-- **Visualization**: Preferred output format or renderer available in the user's environment.
-
-If no local profile exists, ask the user or propose a lightweight local file layout (such as YAML/Markdown or JSONL) and respect their choice.
+Before reading or writing data, resolve the single store for the current environment:
+- Check for a user/environment-level profile (for example `$XDG_CONFIG_HOME/agent-wait-graph/profile.yaml` or `~/.config/agent-wait-graph/profile.yaml`) or an explicit user instruction specifying:
+  - **Store**: Where and how `Wait` and `Event` records are persisted.
+  - **Namespace / Owner**: The local `owner` identifier used to prefix IDs and avoid cross-user collisions.
+  - **Conventions**: Preferred `ref` URI schemes and event type naming conventions.
+  - **Visualization**: Preferred output format or renderer available in the user's environment.
+- If no profile exists yet, default directly to a single environment-wide user directory (such as `$XDG_DATA_HOME/agent-wait-graph` or `~/.local/share/agent-wait-graph`) using a lightweight file layout (e.g., YAML/Markdown or JSONL), so every session and agent on the machine shares one wait graph without per-project setup.
+- Only use a separate per-project store when the user explicitly requests isolation.
 
 ### 2. Core Operations
 
-- **Register a Wait**: When work is blocked on another task, a human approval, a release gate, or an external actor, create a `Wait` with:
-  - `id` (namespaced or globally unique), `subject`, `waiting_for`, and `state: "waiting"`.
+- **Register a Wait**: When any work in the environment is blocked on another task, a human approval, a release gate, or an external actor, record a `Wait` in the shared environment store:
+  - Include `id` (namespaced or globally unique), a repository/context-qualified `subject` (so multiple projects coexist cleanly in one store), `waiting_for`, and `state: "waiting"`.
   - Set `waiting_for.actor` (`human` | `agent` | `external`) when known so approval and external bottlenecks stand out.
-  - Set `produces` when advancing this work will emit downstream events, enabling automatic multi-hop graph linking.
+  - Set `produces` when advancing this work will emit downstream events, enabling automatic multi-hop graph linking across repositories and agents.
   - Set `recurring: true` for ongoing cycle watches rather than one-shot waits.
 - **Ingest Events & Match**: When an event is observed from an external check, reported by a human, or received from another agent:
   - Record an `Event` (`id`, `type`, `time`, optional `ref` and `payload`).
