@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent-wait-graph Event",
+  "description": "An immutable, open-world event envelope representing an observed or reported fact.",
+  "type": "object",
+  "required": ["id", "type", "time"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Globally unique or namespaced event identifier."
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "User-defined event type matched against Wait.waiting_for.event."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp when the event occurred or was observed."
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target reference matched against Wait.waiting_for.ref."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Origin of the event (observer, sensor, manual report, or peer agent)."
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional related subject URI."
+    },
+    "visibility": {
+      "type": "string",
+      "pattern": "^(private|shared|team|public|shared:[a-zA-Z0-9._-]+)$",
+      "default": "private"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form event payload."
+    }
+  }
+}

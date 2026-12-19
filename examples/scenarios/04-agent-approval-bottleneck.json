@@ -1,0 +1,88 @@
+{
+  "schema_version": "0.1",
+  "owner": "team-core",
+  "exported_at": "2026-12-19T12:00:00Z",
+  "waits": [
+    {
+      "id": "alice/wait-db-migration-approval",
+      "title": "Agent A waiting for human approval on DB migration plan",
+      "owner": "alice",
+      "subject": "work:acme/db-migration",
+      "actor": "agent",
+      "state": "waiting",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "event": "approval.granted",
+        "ref": "approval:alice/db-migration-plan",
+        "actor": "human",
+        "note": "Requires human sign-off on zero-downtime column backfill strategy."
+      },
+      "then": {
+        "mode": "propose",
+        "instruction": "Finish implementing migration PR #301 and submit for review."
+      },
+      "produces": [
+        {
+          "event": "pr.merged",
+          "ref": "pr:acme/app#301"
+        }
+      ],
+      "triggered_by": [],
+      "created_at": "2026-12-19T08:00:00Z",
+      "updated_at": "2026-12-19T08:00:00Z"
+    },
+    {
+      "id": "bob/wait-api-pr-302",
+      "title": "Agent B waiting for migration PR #301 before opening API PR #302",
+      "owner": "bob",
+      "subject": "pr:acme/app#302",
+      "actor": "agent",
+      "state": "waiting",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "event": "pr.merged",
+        "ref": "pr:acme/app#301",
+        "actor": "agent",
+        "note": "API handlers depend on the new schema columns."
+      },
+      "then": {
+        "mode": "propose",
+        "instruction": "Rebase PR #302 onto main and mark ready for review."
+      },
+      "produces": [
+        {
+          "event": "pr.merged",
+          "ref": "pr:acme/app#302"
+        }
+      ],
+      "triggered_by": [],
+      "created_at": "2026-12-19T08:30:00Z",
+      "updated_at": "2026-12-19T08:30:00Z"
+    },
+    {
+      "id": "carol/wait-e2e-rollout",
+      "title": "Release verification waiting for API PR #302 merge",
+      "owner": "carol",
+      "subject": "release:acme/app@v2.0",
+      "actor": "human",
+      "state": "waiting",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "event": "pr.merged",
+        "ref": "pr:acme/app#302",
+        "actor": "agent"
+      },
+      "then": {
+        "mode": "notify",
+        "instruction": "Run staging verification and cut v2.0 release draft."
+      },
+      "triggered_by": [],
+      "created_at": "2026-12-19T09:00:00Z",
+      "updated_at": "2026-12-19T09:00:00Z"
+    }
+  ],
+  "events": []
+}

@@ -1,0 +1,67 @@
+# Adapters & Extensibility Guide
+
+`agent-wait-graph` keeps its core thin by treating **stores**, **event sensors**, **visualizers**, and **multi-agent hubs** as replaceable adapters around the Exchange Bundle contract.
+
+---
+
+## 1. Local Profile Convention
+
+Users or teams may keep a lightweight local configuration (for example in a repository config file or personal dotfiles) stating:
+- `owner`: Local namespace for IDs and bundle exports.
+- `store`: Where waits and events are persisted and in what format.
+- `ref_conventions` / `event_conventions`: Local naming patterns for external systems.
+- `visualization`: Preferred presentation style or rendering tool.
+- `hub`: Optional endpoint or shared exchange location for team collaboration.
+
+See `../../examples/profile.example.yaml` for a concrete template.
+
+---
+
+## 2. Custom Store Adapters
+
+Any storage mechanism works as long as it supports two conceptual boundaries:
+1. **Export**: Produce a valid `Exchange Bundle` JSON (`schemas/bundle.schema.json`).
+2. **Apply / Record**: Persist new `Wait` records, new `Event` records, and minimal wait-state transitions (`waiting` -> `triggered` -> `resolved` | `cancelled`, plus `triggered_by`).
+
+Common lightweight store patterns:
+- **Human-editable files**: One Markdown file with frontmatter per `Wait`, plus an append-only `events.jsonl`.
+- **Append-only logs**: `waits.jsonl` + `events.jsonl` (easy to diff, script, and snapshot).
+- **Embedded database**: Local relational or document store for high volume.
+- **Hybrid overlay**: Pull task metadata on demand from external trackers while storing only `Wait` overlays locally.
+
+---
+
+## 3. Event Sensors (External Observations -> `Event`)
+
+Sensors translate changes in external systems into `Event` envelopes. They can operate in three modes:
+
+1. **On-demand check**: When asked to sync or visualize, inspect external tools and emit events for newly observed facts.
+2. **Scheduled / background watch**: A periodic job or local orchestrator checks external systems and appends matching `Event` records.
+3. **Human / agent declaration**: A human or agent directly records an unstructured real-world confirmation (for example, a confirmation message in a chat channel) as a structured `Event`.
+
+### Avoiding Missed Transitions (Level-to-Edge Synthesis)
+
+If a sensor only watches live streams, offline periods can miss transitions.
+Instead, when inspecting an external resource referenced by an active `Wait`, if the resource is **already in the target state**, synthesize the corresponding `Event` with a deterministic or deduplicated `id` (or check `triggered_by`) so the wait reliably triggers once without firing repeatedly.
+
+---
+
+## 4. Visualization Renderers
+
+Renderers consume only the derived views from `views.md` (or the Exchange Bundle directly).
+Keep renderer-specific choices in the user's local profile or environment skills rather than inside `agent-wait-graph` itself.
+
+---
+
+## 5. Evolving to a Multi-Agent Event Hub
+
+Because every local `Wait` is already an event subscription and every fact is an `Event` envelope, moving from local-only use to a shared team hub requires **no schema redesign**:
+
+1. **Static Exchange (Zero Infrastructure)**:
+   - Export non-private Exchange Bundles (e.g., to a shared repository, artifact store, or chat) and merge them to visualize cross-member blockers and approval chains.
+2. **Relay Hub (Publish / Subscribe)**:
+   - Keep the hub intentionally thin (**dumb relay, smart agents**): route `Event` envelopes and index non-private `Wait` subscriptions without becoming a heavy central task database.
+   - Each member's agent subscribes its `visibility != "private"` waits to the hub and publishes shareable events.
+   - When a matching event arrives from a teammate or external integration, the receiving agent records the `Event` locally, marks its local `Wait` as `triggered`, and follows `then.mode` (`notify` / `propose` / `auto`).
+3. **Privacy Boundary**:
+   - Enforce an outbound filter before anything leaves the local machine: only emit entries whose `visibility` permits sharing, and strip local paths, secrets, and private notes from `ext` and `payload`.

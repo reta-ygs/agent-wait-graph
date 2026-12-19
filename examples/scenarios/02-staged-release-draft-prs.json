@@ -1,0 +1,107 @@
+{
+  "schema_version": "0.1",
+  "owner": "alice",
+  "exported_at": "2026-12-19T12:00:00Z",
+  "waits": [
+    {
+      "id": "alice/wait-pr-202-v1.1",
+      "title": "Open PR #202 (v1.2 scope) after v1.1 release completes",
+      "owner": "alice",
+      "subject": "pr:acme/app#202",
+      "actor": "agent",
+      "state": "triggered",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "any": [
+          {
+            "event": "release.published",
+            "ref": "release:acme/app@v1.1",
+            "actor": "external",
+            "note": "Release tag published on Git host."
+          },
+          {
+            "event": "chat.release.confirmed",
+            "ref": "release:acme/app@v1.1",
+            "actor": "human",
+            "note": "Release completion confirmed in team chat."
+          }
+        ]
+      },
+      "then": {
+        "mode": "propose",
+        "instruction": "Rebase if needed and propose marking PR #202 ready for review."
+      },
+      "produces": [
+        {
+          "event": "pr.opened",
+          "ref": "pr:acme/app#202"
+        }
+      ],
+      "triggered_by": [
+        "alice/evt-v1.1-chat-confirmed"
+      ],
+      "created_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-19T11:50:00Z",
+      "ext": {
+        "target_release": "v1.2",
+        "pr_state": "draft"
+      }
+    },
+    {
+      "id": "alice/wait-pr-203-v1.2",
+      "title": "Open PR #203 (v1.3 scope) after v1.2 release completes",
+      "owner": "alice",
+      "subject": "pr:acme/app#203",
+      "actor": "agent",
+      "state": "waiting",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "any": [
+          {
+            "event": "release.published",
+            "ref": "release:acme/app@v1.2",
+            "actor": "external"
+          },
+          {
+            "event": "chat.release.confirmed",
+            "ref": "release:acme/app@v1.2",
+            "actor": "human"
+          }
+        ]
+      },
+      "then": {
+        "mode": "propose",
+        "instruction": "Propose marking PR #203 ready for review once v1.2 ships."
+      },
+      "produces": [
+        {
+          "event": "pr.opened",
+          "ref": "pr:acme/app#203"
+        }
+      ],
+      "triggered_by": [],
+      "created_at": "2026-12-18T10:05:00Z",
+      "updated_at": "2026-12-18T10:05:00Z",
+      "ext": {
+        "target_release": "v1.3",
+        "pr_state": "draft"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "alice/evt-v1.1-chat-confirmed",
+      "type": "chat.release.confirmed",
+      "time": "2026-12-19T11:45:00Z",
+      "ref": "release:acme/app@v1.1",
+      "source": "alice/manual-report",
+      "visibility": "team",
+      "payload": {
+        "confirmed_by": "carol",
+        "note": "v1.1 deployed and verified in production"
+      }
+    }
+  ]
+}

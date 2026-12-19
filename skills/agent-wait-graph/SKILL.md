@@ -1,0 +1,59 @@
+---
+name: agent-wait-graph
+description: Track, match, visualize, and exchange event-driven wait dependencies across AI agents, human approvals, and external blockers without maintaining a rigid task-state database. Use when managing multi-agent dependencies, waiting on external events or approvals, visualizing project bottlenecks, or exchanging wait graphs with teammates.
+---
+
+# agent-wait-graph
+
+Model and coordinate cross-task dependencies by recording only **what is being waited on (`Wait`)** and **what happened (`Event`)**. Keep authoritative task states in external systems; never duplicate them into a rigid state database.
+
+## Core Principles
+
+1. **Externalize state, store only waits**: Record subscriptions to future events (`Wait`) and observed facts (`Event`), not mirrored copies of external task states.
+2. **Store-agnostic & open taxonomy**: Never require a specific database, file format, event naming hierarchy, or visualization renderer. Preserve unknown fields and custom event types unchanged.
+3. **Interoperable boundary**: Regardless of local storage, import and export using the common JSON **Exchange Bundle** contract (`references/schema.md`).
+4. **Single-writer ownership**: Only mutate `Wait` records owned by the local user/agent (`owner`). Treat remote work as read-only references updated through events or imported bundles.
+5. **Private by default**: Default `visibility` to `"private"`. Never export private entries, local filesystem paths, credentials, or secrets into shared bundles.
+
+## Workflow
+
+### 1. Resolve Local Profile
+
+Before reading or writing data, check for a local configuration or user instruction specifying:
+- **Store**: Where and how `Wait` and `Event` records are persisted.
+- **Namespace / Owner**: The local `owner` identifier used to prefix IDs and avoid cross-user collisions.
+- **Conventions**: Preferred `ref` URI schemes and event type naming conventions.
+- **Visualization**: Preferred output format or renderer available in the user's environment.
+
+If no local profile exists, ask the user or propose a lightweight local file layout (such as YAML/Markdown or JSONL) and respect their choice.
+
+### 2. Core Operations
+
+- **Register a Wait**: When work is blocked on another task, a human approval, a release gate, or an external actor, create a `Wait` with:
+  - `id` (namespaced or globally unique), `subject`, `waiting_for`, and `state: "waiting"`.
+  - Set `waiting_for.actor` (`human` | `agent` | `external`) when known so approval and external bottlenecks stand out.
+  - Set `produces` when advancing this work will emit downstream events, enabling automatic multi-hop graph linking.
+  - Set `recurring: true` for ongoing cycle watches rather than one-shot waits.
+- **Ingest Events & Match**: When an event is observed from an external check, reported by a human, or received from another agent:
+  - Record an `Event` (`id`, `type`, `time`, optional `ref` and `payload`).
+  - Synthesize an event when observing that a waited-for condition has already been reached (avoid missing transitions between checks).
+  - Match against active `Wait` records (`state: "waiting"`, or `recurring: true`). Skip already-processed event IDs in `triggered_by` to prevent duplicate firing.
+  - Transition matched one-shot waits to `state: "triggered"` and append the event ID to `triggered_by`.
+- **Resolve or Cancel**: Once the follow-up work for a triggered one-shot wait is completed (or no longer needed), set `state` to `"resolved"` or `"cancelled"`. Do not close `recurring: true` watches after a single match.
+- **Visualize**: Compute the four renderer-agnostic views defined in `references/views.md` (Dependency Graph, Root Blockers & Approval Bottlenecks, Actionable Queue, Active Watches) and present them using whatever visualization method or renderer the user prefers.
+- **Exchange**: When sharing with teammates or syncing with an event hub, filter out `visibility: "private"` entries, scrub local-only details, and emit an Exchange Bundle conforming to `references/schema.md`. When importing external bundles, merge non-destructively without overwriting local entries owned by another `owner`.
+
+## Safety Guardrails
+
+- **No silent side effects**: When a `Wait` triggers, follow `then.mode`:
+  - `notify` (default): Surface the triggered wait and recommended next step only.
+  - `propose`: Prepare analysis or draft changes if appropriate, then ask for human confirmation before any external or destructive action.
+  - `auto`: Execute the specified follow-up only when explicitly authorized by the user and local policy.
+- **Never fabricate external confirmation**: Only record an `Event` when backed by direct observation, tool output, received bundle/hub message, or explicit user confirmation.
+
+## References
+
+Read only what is needed for the current task:
+- `references/schema.md` — Minimal interoperable contract for `Wait`, `Event`, and `Exchange Bundle`.
+- `references/views.md` — Graph linking rules and the four renderer-agnostic views (including approval bottleneck impact).
+- `references/adapters.md` — Guidelines for plugging in custom stores, event sensors, renderers, and multi-agent hubs.

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent-wait-graph Exchange Bundle",
+  "description": "Portable interchange format for sharing waits and events across stores, tools, teammates, and hubs.",
+  "type": "object",
+  "required": ["schema_version", "owner", "exported_at", "waits", "events"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Exporter namespace or identity."
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "waits": {
+      "type": "array",
+      "items": {
+        "$ref": "./wait.schema.json"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "./event.schema.json"
+      }
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form bundle metadata."
+    }
+  }
+}

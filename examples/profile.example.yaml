@@ -1,0 +1,40 @@
+# Example local profile for agent-wait-graph.
+# Copy and customize for your own workspace or user config.
+# Everything here is local preference and NOT required by the skill specification.
+
+owner: alice
+
+store:
+  kind: markdown-yaml          # e.g., markdown-yaml | jsonl | sqlite | custom
+  path: .agent-wait-graph      # local directory (gitignored by default)
+
+conventions:
+  # Optional URI schemes so references match cleanly across tools and teammates
+  refs:
+    pull_request: "pr:<org>/<repo>#<number>"
+    release: "release:<org>/<repo>@<version>"
+    issue: "issue:<project>-<number>"
+    approval: "approval:<agent-or-owner>/<topic>"
+
+  # Optional user-defined event names
+  events:
+    - pr.merged
+    - pr.opened
+    - release.draft.created
+    - release.published
+    - release.confirmed
+    - approval.granted
+
+visualization:
+  # Choose whatever renderer or format exists in your environment
+  preferred_renderer: "user-default"
+  default_views:
+    - bottlenecks
+    - graph
+    - actionable
+    - watches
+
+exchange:
+  default_visibility: private
+  # Optional shared destination or future relay hub
+  # hub: "https://hub.example.internal/v1"

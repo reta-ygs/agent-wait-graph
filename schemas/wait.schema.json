@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent-wait-graph Wait",
+  "description": "A minimal, open-world waiting contract (subscription) describing what an agent, task, or human is waiting on.",
+  "type": "object",
+  "required": ["id", "subject", "waiting_for", "state"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Globally unique or namespaced wait identifier (e.g., 'alice/wait-01JQ...')."
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The blocked work item, agent task, or target resource (<scheme>:<locator> recommended)."
+    },
+    "waiting_for": {
+      "$ref": "#/$defs/condition",
+      "description": "Event condition (single leaf or composite all/any) required to trigger this wait."
+    },
+    "state": {
+      "type": "string",
+      "enum": ["waiting", "triggered", "resolved", "cancelled"],
+      "description": "Minimal lifecycle state of the wait record itself."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short human-readable summary of the wait."
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Owner namespace/identity under the single-writer principle."
+    },
+    "actor": {
+      "$ref": "#/$defs/actorType",
+      "description": "Who acts once this wait triggers."
+    },
+    "recurring": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the watch stays active across multiple matching events."
+    },
+    "then": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["notify", "propose", "auto"],
+          "default": "notify",
+          "description": "Execution guardrail once triggered."
+        },
+        "instruction": {
+          "type": "string",
+          "description": "Recommended or authorized follow-up action."
+        }
+      }
+    },
+    "produces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/eventSpec"
+      },
+      "description": "Events expected when this subject advances, used for automatic multi-hop graph linking."
+    },
+    "visibility": {
+      "$ref": "#/$defs/visibility",
+      "default": "private"
+    },
+    "triggered_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Event IDs that triggered this wait (used for deduplication and audit)."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Free-form extension metadata."
+    }
+  },
+  "$defs": {
+    "actorType": {
+      "type": "string",
+      "enum": ["agent", "human", "external"]
+    },
+    "visibility": {
+      "type": "string",
+      "pattern": "^(private|shared|team|public|shared:[a-zA-Z0-9._-]+)$"
+    },
+    "eventSpec": {
+      "type": "object",
+      "required": ["event"],
+      "additionalProperties": true,
+      "properties": {
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "leafCondition": {
+      "type": "object",
+      "required": ["event"],
+      "not": {
+        "anyOf": [
+          { "required": ["all"] },
+          { "required": ["any"] }
+        ]
+      },
+      "additionalProperties": true,
+      "properties": {
+        "event": {
+          "type": "string",
+          "minLength": 1,
+          "description": "User-defined event type to match."
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target reference to match against Event.ref (exact or trailing '*' prefix wildcard)."
+        },
+        "actor": {
+          "$ref": "#/$defs/actorType",
+          "description": "Who controls the blocking event (e.g., 'human' for approval waits)."
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Optional subset key-value match evaluated against Event.payload."
+        },
+        "note": {
+          "type": "string",
+          "description": "Human-readable reason for this dependency."
+        }
+      }
+    },
+    "allCondition": {
+      "type": "object",
+      "required": ["all"],
+      "not": {
+        "anyOf": [
+          { "required": ["event"] },
+          { "required": ["any"] }
+        ]
+      },
+      "additionalProperties": true,
+      "properties": {
+        "all": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/condition" }
+        }
+      }
+    },
+    "anyCondition": {
+      "type": "object",
+      "required": ["any"],
+      "not": {
+        "anyOf": [
+          { "required": ["event"] },
+          { "required": ["all"] }
+        ]
+      },
+      "additionalProperties": true,
+      "properties": {
+        "any": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/condition" }
+        }
+      }
+    },
+    "condition": {
+      "oneOf": [
+        { "$ref": "#/$defs/leafCondition" },
+        { "$ref": "#/$defs/allCondition" },
+        { "$ref": "#/$defs/anyCondition" }
+      ]
+    }
+  }
+}

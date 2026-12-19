@@ -1,0 +1,4 @@
+.DS_Store
+*.swp
+*.tmp
+.agent-wait-graph/

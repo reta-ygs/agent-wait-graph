@@ -1,0 +1,1 @@
+{"id":"alice/evt-20261219-01","type":"pr.merged","time":"2026-12-19T11:30:00Z","ref":"pr:acme/app#101","source":"alice/git-check","visibility":"team","payload":{"merge_commit":"abc1234"}}

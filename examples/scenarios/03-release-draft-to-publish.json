@@ -1,0 +1,52 @@
+{
+  "schema_version": "0.1",
+  "owner": "release-ops",
+  "exported_at": "2026-12-19T12:00:00Z",
+  "waits": [
+    {
+      "id": "release-ops/watch-release-draft",
+      "title": "Detect new release draft and hand off to publisher",
+      "owner": "release-ops",
+      "subject": "release-cycle:acme/app",
+      "actor": "human",
+      "state": "triggered",
+      "recurring": true,
+      "visibility": "team",
+      "waiting_for": {
+        "event": "release.draft.created",
+        "ref": "release:acme/app@*",
+        "actor": "external",
+        "note": "Draft creator prepares release notes; a separate approver publishes the tag."
+      },
+      "then": {
+        "mode": "notify",
+        "instruction": "Notify the release publisher to verify release notes and publish the draft."
+      },
+      "produces": [
+        {
+          "event": "release.published",
+          "ref": "release:acme/app@*"
+        }
+      ],
+      "triggered_by": [
+        "release-ops/evt-draft-v1.2-created"
+      ],
+      "created_at": "2026-12-01T00:00:00Z",
+      "updated_at": "2026-12-19T11:55:00Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "release-ops/evt-draft-v1.2-created",
+      "type": "release.draft.created",
+      "time": "2026-12-19T11:55:00Z",
+      "ref": "release:acme/app@v1.2",
+      "source": "release-ops/release-check",
+      "visibility": "team",
+      "payload": {
+        "draft_author": "alice",
+        "expected_publisher": "carol"
+      }
+    }
+  ]
+}
