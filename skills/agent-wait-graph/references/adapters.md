@@ -44,12 +44,23 @@ Sensors translate changes in external systems into `Event` envelopes. They can o
 If a sensor only watches live streams, offline periods can miss transitions.
 Instead, when inspecting an external resource referenced by an active `Wait`, if the resource is **already in the target state**, synthesize the corresponding `Event` with a deterministic or deduplicated `id` (or check `triggered_by`) so the wait reliably triggers once without firing repeatedly.
 
+### Candidate Sensor Patterns (Non-Normative)
+
+- **External terminal / agent supervisor (e.g., `herdr-core`)**: Observe live agent sessions from outside using structured status snapshots and live event streams (e.g., `blocked` for human-approval waits, `done`/`error` for completion), correlate sessions with labels, and convert transitions into `Event` envelopes without scraping terminal text.
+- **Tracker / VCS / Chat checks**: Poll or subscribe to pull request, issue, release, or confirmation events and map them to user-defined `Event` types.
+
 ---
 
 ## 4. Visualization Renderers
 
 Renderers consume only the derived views from `views.md` (or the Exchange Bundle directly).
-Keep renderer-specific choices in the user's local profile or environment skills rather than inside `agent-wait-graph` itself.
+Keep renderer-specific choices in the user's local profile or environment skills rather than hardcoding them in `SKILL.md`.
+
+### Candidate Renderers (Non-Normative)
+
+- **`json-render`**: Project bottlenecks, queues, and dependency summaries into structured interactive terminal or web UI components.
+- **`Mermaid`**: Render the derived `{ nodes, edges }` dependency graph in Markdown, docs, or chat threads.
+- **Tables / Trees / Canvas**: Lightweight plain-text summaries or any visual canvas preferred by the user.
 
 ---
 

@@ -54,6 +54,20 @@ agent-wait-graph/
 3. Ask your agent to register waits, record events, and render your wait graph using whatever visualization tool you prefer.
 4. When collaborating with teammates (or plugging into a shared event hub later), export only non-private entries as an Exchange Bundle validated against [`schemas/bundle.schema.json`](schemas/bundle.schema.json).
 
+## Optional Ecosystem Candidates
+
+None of the tools below are required by the specification—they are illustrative candidates you can plug in as local adapters:
+
+- **Agent Status Sensors & Event Triggers**:
+  - **herdr-core (`hc`)** — Observe live agent terminals from the outside (`hc ls --json`, `hc events --json`) including structured `blocked` (human approval needed) / `done` / `error` states, correlate terminals via `hc label`, and notify waiting agents via `hc send`.
+  - **External CLI / Webhook / Manual Sensors** — Any script, issue/PR/chat check, or explicit user report that emits `Event` envelopes.
+- **Visualization Renderers**:
+  - **json-render** — Render the derived bottlenecks, queues, and dependency graph as structured interactive terminal or web UI components.
+  - **Mermaid** — Render dependency chains (`flowchart` / `graph`) directly in Markdown, docs, PR comments, or terminal viewers.
+  - **Plain Text / Custom UI** — Trees, tables, HTML, or canvas formats.
+- **Local Stores**:
+  - Markdown with YAML frontmatter, JSONL logs, SQLite, or custom overlays over existing trackers.
+
 ## License
 
 MIT

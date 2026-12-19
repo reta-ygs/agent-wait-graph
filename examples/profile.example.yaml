@@ -27,12 +27,19 @@ conventions:
 
 visualization:
   # Choose whatever renderer or format exists in your environment
-  preferred_renderer: "user-default"
+  # Examples: json-render | mermaid | text-table | custom
+  preferred_renderer: "json-render"
   default_views:
     - bottlenecks
     - graph
     - actionable
     - watches
+
+sensors:
+  # Optional external observers that emit Event envelopes (all optional)
+  # - kind: herdr-core          # Observe live agent blocked/done states via hc ls/events
+  #   label_key: wait.subject
+  # - kind: manual              # Explicit human/agent event declarations
 
 exchange:
   default_visibility: private
