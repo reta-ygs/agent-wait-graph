@@ -8,8 +8,13 @@ owner: alice
 
 store:
   scope: environment                       # environment (default, all work in one place) | project
-  kind: markdown-yaml                      # e.g., markdown-yaml | jsonl | sqlite | custom
+  kind: markdown-yaml                      # e.g., markdown-yaml | jsonl | surrealdb | sqlite | custom
   path: ~/.local/share/agent-wait-graph    # single environment-wide store directory
+  # For SurrealDB (local file daemon, see examples/stores/surrealdb/):
+  # kind: surrealdb
+  # endpoint: http://127.0.0.1:8789
+  # namespace: agent_wait_graph
+  # database: main
 
 conventions:
   # Optional URI schemes so references match cleanly across tools and teammates

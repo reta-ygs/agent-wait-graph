@@ -18,6 +18,13 @@ Model and coordinate cross-task dependencies by recording only **what is being w
 
 ## Workflow
 
+### 0. Default Entrypoint (No Arguments)
+
+If the user invokes this skill with **no specific arguments or instruction** (e.g., opening or running the skill directly):
+1. Resolve the environment store (step 1) and run any lightweight/on-demand event checks configured in the local profile.
+2. **Immediately visualize the current wait graph** using the four standard views (`references/views.md`), prioritizing **Root Blockers & Approval Bottlenecks** and **Actionable Queue** so the user can see active `id`s, `subject`s, and `ref`s before registering events or new waits.
+3. If the store is empty, state that briefly and offer quick next actions (registering a wait, recording an event, or importing a bundle).
+
 ### 1. Resolve Environment Store & Profile
 
 Before reading or writing data, resolve the single store for the current environment:

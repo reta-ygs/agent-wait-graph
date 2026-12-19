@@ -67,7 +67,7 @@ None of the tools below are required by the specification—they are illustrativ
   - **Mermaid** — Render dependency chains (`flowchart` / `graph`) directly in Markdown, docs, PR comments, or terminal viewers.
   - **Plain Text / Custom UI** — Trees, tables, HTML, or canvas formats.
 - **Local Stores**:
-  - Markdown with YAML frontmatter, JSONL logs, SQLite, or custom overlays over existing trackers.
+  - SurrealDB local file (`surrealkv://`, schemaless + concurrent multi-agent access — see [`examples/stores/surrealdb/`](examples/stores/surrealdb/)), Markdown with YAML frontmatter, JSONL logs, SQLite, or custom overlays over existing trackers.
 
 ## License
 
