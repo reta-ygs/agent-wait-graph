@@ -25,12 +25,17 @@
             "ref": "release:acme/app@v1.1",
             "actor": "human",
             "note": "Release completion confirmed in team chat."
+          },
+          {
+            "event": "release.cancelled",
+            "ref": "release:acme/app@v1.1",
+            "actor": "external"
           }
         ]
       },
       "then": {
         "mode": "propose",
-        "instruction": "Rebase if needed and propose marking PR #202 ready for review."
+        "instruction": "PR #202 in acme/app holds v1.2 work until v1.1 ships. If v1.1 shipped: rebase if needed and propose marking #202 ready for review. If v1.1 was cancelled: keep #202 in Draft and ask alice for the new release plan."
       },
       "produces": [
         {
@@ -68,12 +73,17 @@
             "event": "chat.release.confirmed",
             "ref": "release:acme/app@v1.2",
             "actor": "human"
+          },
+          {
+            "event": "release.cancelled",
+            "ref": "release:acme/app@v1.2",
+            "actor": "external"
           }
         ]
       },
       "then": {
         "mode": "propose",
-        "instruction": "Propose marking PR #203 ready for review once v1.2 ships."
+        "instruction": "PR #203 in acme/app holds v1.3 work until v1.2 ships. If v1.2 shipped: rebase if needed and propose marking #203 ready for review. If v1.2 was cancelled: keep #203 in Draft and ask alice for the new release plan."
       },
       "produces": [
         {
@@ -99,6 +109,7 @@
       "source": "alice/manual-report",
       "visibility": "team",
       "payload": {
+        "outcome": "confirmed",
         "confirmed_by": "carol",
         "note": "v1.1 deployed and verified in production"
       }

@@ -13,14 +13,23 @@
       "recurring": false,
       "visibility": "team",
       "waiting_for": {
-        "event": "approval.granted",
-        "ref": "approval:alice/db-migration-plan",
-        "actor": "human",
-        "note": "Requires human sign-off on zero-downtime column backfill strategy."
+        "any": [
+          {
+            "event": "approval.granted",
+            "ref": "approval:alice/db-migration-plan",
+            "actor": "human",
+            "note": "Requires human sign-off on zero-downtime column backfill strategy."
+          },
+          {
+            "event": "approval.denied",
+            "ref": "approval:alice/db-migration-plan",
+            "actor": "human"
+          }
+        ]
       },
       "then": {
         "mode": "propose",
-        "instruction": "Finish implementing migration PR #301 and submit for review."
+        "instruction": "Migration plan for acme/app, implemented in PR #301. If granted: finish #301 and submit it for review. If denied: read the reason in the event, revise the plan, and request approval again."
       },
       "produces": [
         {
@@ -42,14 +51,23 @@
       "recurring": false,
       "visibility": "team",
       "waiting_for": {
-        "event": "pr.merged",
-        "ref": "pr:acme/app#301",
-        "actor": "agent",
-        "note": "API handlers depend on the new schema columns."
+        "any": [
+          {
+            "event": "pr.merged",
+            "ref": "pr:acme/app#301",
+            "actor": "agent",
+            "note": "API handlers depend on the new schema columns."
+          },
+          {
+            "event": "pr.closed",
+            "ref": "pr:acme/app#301",
+            "actor": "agent"
+          }
+        ]
       },
       "then": {
         "mode": "propose",
-        "instruction": "Rebase PR #302 onto main and mark ready for review."
+        "instruction": "API PR #302 in acme/app needs the schema columns from PR #301. If #301 merged: rebase #302 onto main and propose marking it ready for review. If #301 closed: ask bob whether #302 is still needed."
       },
       "produces": [
         {
@@ -71,13 +89,22 @@
       "recurring": false,
       "visibility": "team",
       "waiting_for": {
-        "event": "pr.merged",
-        "ref": "pr:acme/app#302",
-        "actor": "agent"
+        "any": [
+          {
+            "event": "pr.merged",
+            "ref": "pr:acme/app#302",
+            "actor": "agent"
+          },
+          {
+            "event": "pr.closed",
+            "ref": "pr:acme/app#302",
+            "actor": "agent"
+          }
+        ]
       },
       "then": {
         "mode": "notify",
-        "instruction": "Run staging verification and cut v2.0 release draft."
+        "instruction": "v2.0 of acme/app needs API PR #302. If #302 merged: run staging verification and prepare the v2.0 release draft. If #302 closed: ask carol whether v2.0 ships without it."
       },
       "triggered_by": [],
       "created_at": "2026-12-19T09:00:00Z",

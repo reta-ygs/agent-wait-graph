@@ -8,7 +8,7 @@ External tools (issue trackers, Git hosts, chat tools, CI systems) are already t
 
 `agent-wait-graph` tracks only two minimal primitives:
 
-1. **`Wait`** — A subscription / waiting contract: *who* is waiting on *which event*, *what* to do once it fires, and (optionally) *what event* this work will produce when it advances.
+1. **`Wait`** — A subscription / waiting contract: *who* is waiting on *which event*, *what* to do once it fires and *which session* should do it, and (optionally) *what event* this work will produce when it advances.
 2. **`Event`** — An immutable fact envelope (`type`, `time`, `ref`, `payload`) with user-defined event names and open payloads.
 
 By matching `waiting_for` against `produces` (or `subject`), any agent or viewer can reconstruct:
@@ -16,6 +16,7 @@ By matching `waiting_for` against `produces` (or `subject`), any agent or viewer
 - **Dependency chains** across multiple agent tasks and external blockers
 - **Approval bottlenecks** — which waiting agent or human approval is stalling the most downstream work (root-blocker impact)
 - **Actionable items** — waits whose trigger event has arrived
+- **Forgotten work** — sessions that stopped without a registered wait, when a session sensor is available
 - **Recurring watches** — ongoing cycle checks such as release draft-to-publish flows
 
 ## Design Principles
@@ -25,6 +26,7 @@ By matching `waiting_for` against `produces` (or `subject`), any agent or viewer
 - **Open event taxonomy**: Define your own event types and URI-like `ref` schemes. Unknown fields and event types are preserved, not rejected.
 - **Renderer-agnostic visualization**: The skill defines *what views to compute*, never hardcoding a specific UI, chart library, or orchestrator.
 - **Interoperable by default**: Exchange snapshots across people, tools, or a future multi-agent event hub via a single JSON **Exchange Bundle** format (`schemas/bundle.schema.json`), with `visibility: "private"` by default.
+- **Resumable waits**: Wait on every ending, ignore facts older than the wait's `baseline`, and write instructions a different agent can follow. A satisfied wait is a notification, not permission to act.
 - **Single-writer ownership**: Every `Wait` has an `owner`. External work is referenced by `ref` and synced via events—never mutated remotely.
 
 ## Repository Layout
@@ -36,6 +38,7 @@ agent-wait-graph/
 │       ├── SKILL.md                  # Thin agent skill (tool-agnostic)
 │       └── references/
 │           ├── schema.md             # Wait, Event, and Exchange Bundle contract
+│           ├── lifecycle.md          # Registering, matching, and resuming waits safely
 │           ├── views.md              # Renderer-agnostic view & bottleneck semantics
 │           └── adapters.md           # Connecting custom stores, sensors, renderers, and hubs
 ├── schemas/                          # JSON Schema (Draft 2020-12) for validation & exchange
@@ -44,7 +47,7 @@ agent-wait-graph/
 │   └── bundle.schema.json
 └── examples/                         # Concrete examples (kept outside the skill itself)
     ├── profile.example.yaml          # Local user/project profile example
-    ├── stores/                       # Sample store layouts (Markdown+YAML, JSONL)
+    ├── stores/                       # Sample store layouts (Markdown+YAML, JSONL, SurrealDB)
     └── scenarios/                    # End-to-end bundle examples
 ```
 

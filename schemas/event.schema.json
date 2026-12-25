@@ -19,7 +19,7 @@
     "time": {
       "type": "string",
       "format": "date-time",
-      "description": "RFC 3339 timestamp when the event occurred or was observed."
+      "description": "RFC 3339 timestamp when the event occurred, or was first observed if the source does not say."
     },
     "ref": {
       "type": "string",
@@ -44,6 +44,11 @@
     "payload": {
       "type": "object",
       "additionalProperties": true,
+      "properties": {
+        "outcome": {
+          "description": "By convention, the ending as a short word (e.g., 'approved', 'failed', 'cancelled')."
+        }
+      },
       "description": "Free-form event payload."
     }
   }

@@ -1,6 +1,8 @@
 -- agent-wait-graph minimal schemaless setup for SurrealDB (v2/v3)
 -- Preserves Open World extensibility: only lightweight indexes are declared.
 
+OPTION IMPORT;
+
 DEFINE NAMESPACE IF NOT EXISTS agent_wait_graph;
 USE NS agent_wait_graph;
 DEFINE DATABASE IF NOT EXISTS main;

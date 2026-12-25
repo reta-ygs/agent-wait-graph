@@ -55,9 +55,26 @@
         },
         "instruction": {
           "type": "string",
-          "description": "Recommended or authorized follow-up action."
+          "description": "Recommended or authorized follow-up action, self-contained enough for a different agent to resume."
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "description": "URI of the session that receives the instruction (e.g., 'session:api-worker'), separate from subject. If it cannot be resolved, surface the wait to the user."
         }
       }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the registering party inspected the resource. Only later events may satisfy the wait."
+        }
+      },
+      "description": "What was already true at registration. Facts not newer than the baseline must not satisfy the wait."
     },
     "produces": {
       "type": "array",
