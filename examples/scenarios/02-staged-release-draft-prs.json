@@ -27,6 +27,11 @@
             "note": "Release completion confirmed in team chat."
           },
           {
+            "event": "release.failed",
+            "ref": "release:acme/app@v1.1",
+            "actor": "external"
+          },
+          {
             "event": "release.cancelled",
             "ref": "release:acme/app@v1.1",
             "actor": "external"
@@ -35,7 +40,7 @@
       },
       "then": {
         "mode": "propose",
-        "instruction": "PR #202 in acme/app holds v1.2 work until v1.1 ships. If v1.1 shipped: rebase if needed and propose marking #202 ready for review. If v1.1 was cancelled: keep #202 in Draft and ask alice for the new release plan."
+        "instruction": "PR #202 in acme/app holds v1.2 work until v1.1 ships. If v1.1 shipped: rebase if needed and propose marking #202 ready for review. If v1.1 failed or was cancelled: keep #202 in Draft and ask alice for the new release plan."
       },
       "produces": [
         {
@@ -75,6 +80,11 @@
             "actor": "human"
           },
           {
+            "event": "release.failed",
+            "ref": "release:acme/app@v1.2",
+            "actor": "external"
+          },
+          {
             "event": "release.cancelled",
             "ref": "release:acme/app@v1.2",
             "actor": "external"
@@ -83,7 +93,7 @@
       },
       "then": {
         "mode": "propose",
-        "instruction": "PR #203 in acme/app holds v1.3 work until v1.2 ships. If v1.2 shipped: rebase if needed and propose marking #203 ready for review. If v1.2 was cancelled: keep #203 in Draft and ask alice for the new release plan."
+        "instruction": "PR #203 in acme/app holds v1.3 work until v1.2 ships. If v1.2 shipped: rebase if needed and propose marking #203 ready for review. If v1.2 failed or was cancelled: keep #203 in Draft and ask alice for the new release plan."
       },
       "produces": [
         {

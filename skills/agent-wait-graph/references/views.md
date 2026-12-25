@@ -20,7 +20,7 @@ Given a set of active `Wait` records (`state` in `["waiting", "triggered"]`; a r
 4. **External / Root Blocker Nodes**:
    - If a leaf condition `C` does not match any **other** `Wait` in the current dataset, synthesize a virtual upstream **Blocker Node** keyed by `(C.event, C.ref, C.actor)` and add an edge **`Blocker` ──▶ `Wait B`** labeled with the event.
    - Alternative endings of one resource (approved / changes requested / merged / closed) are one blocker, not several: merge leaves that are direct children of the same `any` and share `ref` and `actor`, and key the node by `(ref, actor, set of events)`. Never merge leaves under `all`: two required approvals are two blockers.
-   - If any ending of that `ref` within the same `any` is linked to another `Wait`, do not synthesize a blocker for the others.
+   - If any ending within the same `any` is linked to another `Wait`, do not synthesize a blocker for unlinked endings that share both its `ref` and its `actor`. Endings with another `actor` keep their blocker.
    - This automatically represents human approvals, external team deliverables, and system releases without requiring dummy task records.
 5. **Cycle Detection**:
    - Flag any directed cycle (`A -> ... -> A`) explicitly as a deadlock warning.

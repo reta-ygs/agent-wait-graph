@@ -96,6 +96,7 @@ An ID that already exists is a reason to skip the insert, **not** the matching: 
 - **Make each change conditional** on the current state, in one atomic step (a conditional update, or a lock around read and write for plain files). Never read, decide, and then write unconditionally.
 - **Name the operation; never "advance one step".** Reporting the same completion twice must leave the wait `triggered`. Only an explicit finish, made after the follow-up work is done, resolves it.
 - **Concurrent completion**: the first ending wins. The other writer sees no change and must report the recorded outcome, not its own.
+- **Several endings in one check**: a one-shot wait records only the ending that satisfied it first, by `Event.time` and then by event ID. An `all` records the earliest event of each branch and is satisfied at the latest of them.
 - **Concurrent registration**: the same owner, subject, condition, `then`, and `recurring` should yield one `waiting` record. It keeps its own `baseline`, so report that back if the caller supplied a different one. A retry reuses its wait ID.
 - **Match after both writes**: run matching after registering a wait and again after recording an event, each time once the write is committed. Whichever finishes last then sees both.
 - **Recurring watches** add each new event ID to `triggered_by`. Once the follow-up is done they may return to `waiting`, but only if no event arrived that the follow-up did not cover.
