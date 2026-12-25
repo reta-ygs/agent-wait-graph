@@ -13,14 +13,24 @@
       "recurring": false,
       "visibility": "team",
       "waiting_for": {
-        "event": "pr.merged",
-        "ref": "pr:acme/app#101",
-        "actor": "human",
-        "note": "PR #101 and PR #102 conflict; #101 was prioritized to merge first."
+        "any": [
+          {
+            "event": "pr.merged",
+            "ref": "pr:acme/app#101",
+            "actor": "human",
+            "note": "PR #101 and PR #102 conflict; #101 was prioritized to merge first."
+          },
+          {
+            "event": "pr.closed",
+            "ref": "pr:acme/app#101",
+            "actor": "human"
+          }
+        ]
       },
       "then": {
         "mode": "propose",
-        "instruction": "Pull latest main, resolve conflicts on PR #102, run checks, and propose switching from Draft to Ready."
+        "instruction": "PR #102 in acme/app is a Draft that conflicts with PR #101. If #101 merged: pull latest main, resolve conflicts on #102, run checks, and propose switching from Draft to Ready. If #101 closed without merging: check that #102 still applies on its own and ask alice how to proceed.",
+        "target": "session:app-worker"
       },
       "produces": [
         {
@@ -47,6 +57,7 @@
       "source": "alice/pr-check",
       "visibility": "team",
       "payload": {
+        "outcome": "merged",
         "merged_by": "bob"
       }
     }

@@ -22,8 +22,8 @@ Model and coordinate cross-task dependencies by recording only **what is being w
 
 If the user invokes this skill with **no specific arguments or instruction** (e.g., opening or running the skill directly):
 1. Resolve the environment store (step 1) and run any lightweight/on-demand event checks configured in the local profile.
-2. **Immediately visualize the current wait graph** using the four standard views (`references/views.md`), prioritizing **Root Blockers & Approval Bottlenecks** and **Actionable Queue** so the user can see active `id`s, `subject`s, and `ref`s before registering events or new waits.
-3. If the store is empty, state that briefly and offer quick next actions (registering a wait, recording an event, or importing a bundle).
+2. **Immediately visualize the current wait graph** using the four standard views (`references/views.md`), prioritizing **Root Blockers & Approval Bottlenecks** and **Actionable Queue** so the user can see active `id`s, `subject`s, and `ref`s before registering events or new waits. Put items only the user can act on first.
+3. If the store or a sensor cannot be reached, report it as **unknown**, never as an empty result. If the store is empty, state that briefly and offer quick next actions (registering a wait, recording an event, or importing a bundle).
 
 ### 1. Resolve Environment Store & Profile
 
@@ -43,26 +43,33 @@ Before reading or writing data, resolve the single store for the current environ
   - Set `waiting_for.actor` (`human` | `agent` | `external`) when known so approval and external bottlenecks stand out.
   - Set `produces` when advancing this work will emit downstream events, enabling automatic multi-hop graph linking across repositories and agents.
   - Set `recurring: true` for ongoing cycle watches rather than one-shot waits.
+  - To make the wait resumable (`references/lifecycle.md`):
+    - Cover **every ending** with `any` (approved / changes requested / merged / closed), not only success.
+    - Set `baseline.observed_at` so facts that were already true do not fire it.
+    - Set `then.target` to the session that should resume; it is separate from `subject`.
+    - Write `then.instruction` so a different agent can continue after a long gap.
 - **Ingest Events & Match**: When an event is observed from an external check, reported by a human, or received from another agent:
-  - Record an `Event` (`id`, `type`, `time`, optional `ref` and `payload`).
-  - Synthesize an event when observing that a waited-for condition has already been reached (avoid missing transitions between checks).
-  - Match against active `Wait` records (`state: "waiting"`, or `recurring: true`). Skip already-processed event IDs in `triggered_by` to prevent duplicate firing.
-  - Transition matched one-shot waits to `state: "triggered"` and append the event ID to `triggered_by`.
-- **Resolve or Cancel**: Once the follow-up work for a triggered one-shot wait is completed (or no longer needed), set `state` to `"resolved"` or `"cancelled"`. Do not close `recurring: true` watches after a single match.
+  - Record an `Event` (`id`, `type`, `time`, optional `ref` and `payload`). Derive `id` from the source fact, set `time` to when it occurred, and put the ending in `payload.outcome`.
+  - Synthesize an event when observing that a waited-for condition has already been reached (avoid missing transitions between checks), unless it is not newer than the wait's `baseline`.
+  - Match against active `Wait` records (`state: "waiting"`, or `recurring: true` and not resolved or cancelled). Skip already-processed event IDs in `triggered_by` to prevent duplicate firing.
+  - Transition matched one-shot waits to `state: "triggered"` and append the event ID to `triggered_by`. Make every transition conditional on the current state, so repeating it changes nothing.
+- **Resolve or Cancel**: Once the follow-up work for a triggered one-shot wait is completed (or no longer needed), set `state` to `"resolved"` or `"cancelled"`. Do not close `recurring: true` watches after a single match. Seeing the same event again never resolves a wait.
 - **Visualize**: Compute the four renderer-agnostic views defined in `references/views.md` (Dependency Graph, Root Blockers & Approval Bottlenecks, Actionable Queue, Active Watches) and present them using whatever visualization method or renderer the user prefers.
 - **Exchange**: When sharing with teammates or syncing with an event hub, filter out `visibility: "private"` entries, scrub local-only details, and emit an Exchange Bundle conforming to `references/schema.md`. When importing external bundles, merge non-destructively without overwriting local entries owned by another `owner`.
 
 ## Safety Guardrails
 
-- **No silent side effects**: When a `Wait` triggers, follow `then.mode`:
+- **No silent side effects**: A triggered `Wait` is a notification, not permission to merge, release, or post. Follow `then.mode`:
   - `notify` (default): Surface the triggered wait and recommended next step only.
   - `propose`: Prepare analysis or draft changes if appropriate, then ask for human confirmation before any external or destructive action.
   - `auto`: Execute the specified follow-up only when explicitly authorized by the user and local policy.
+- **Never guess the recipient**: If `then.target` is missing or cannot be resolved, surface the wait to the user.
 - **Never fabricate external confirmation**: Only record an `Event` when backed by direct observation, tool output, received bundle/hub message, or explicit user confirmation.
 
 ## References
 
 Read only what is needed for the current task:
 - `references/schema.md` — Minimal interoperable contract for `Wait`, `Event`, and `Exchange Bundle`.
-- `references/views.md` — Graph linking rules and the four renderer-agnostic views (including approval bottleneck impact).
-- `references/adapters.md` — Guidelines for plugging in custom stores, event sensors, renderers, and multi-agent hubs.
+- `references/lifecycle.md` — Registering, matching, and resuming waits safely: endings, baselines, idempotent transitions, and delivery.
+- `references/views.md` — Graph linking rules and the four renderer-agnostic views (including approval bottleneck impact), plus attention items.
+- `references/adapters.md` — Guidelines for plugging in custom stores, event sensors, renderers, session links, and multi-agent hubs.

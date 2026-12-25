@@ -3,7 +3,7 @@
 This document defines the minimal interoperability contract for `agent-wait-graph`.
 Local stores may use any internal structure, provided they can losslessly map to and from these JSON shapes when validating, visualizing, or exchanging data.
 
-Machine-readable JSON Schemas live in `../../schemas/`:
+Machine-readable JSON Schemas live in `../../../schemas/`:
 - `wait.schema.json`
 - `event.schema.json`
 - `bundle.schema.json`
@@ -51,13 +51,17 @@ A waiting contract (subscription) describing what an agent, task, or human is wa
 | `owner` | `string` | Namespace/identity that owns and may mutate this `Wait` (Single-Writer principle). |
 | `actor` | `"agent" \| "human" \| "external"` | Who acts once the wait triggers. |
 | `recurring` | `boolean` | Default `false`. When `true`, remains active after firing and records each processed event ID in `triggered_by`. |
-| `then` | `object` | Follow-up intent: `{ "mode": "notify" \| "propose" \| "auto", "instruction": "..." }`. Default `mode` is `"notify"`. |
+| `then` | `object` | Follow-up intent: `{ "mode": "notify" \| "propose" \| "auto", "instruction": "...", "target": "..." }`. Default `mode` is `"notify"`. |
+| `then.target` | `string` | URI of the session that receives `then.instruction` (e.g., `session:api-worker`, `terminal:t5`). Separate from `subject`, because several sessions can share one subject. A consumer that cannot resolve it MUST surface the wait to the user, never guess. |
+| `baseline` | `object` | What was already true at registration. Standard key `observed_at` (RFC 3339); other keys are free-form (`head_sha`, `review_id`, ...). Facts not newer than the baseline MUST NOT satisfy the wait. |
 | `produces` | `array<EventSpec>` | Events expected when this `subject` advances (`[{ "event": "...", "ref": "..." }]`). Enables automatic multi-hop graph edges. |
 | `visibility` | `string` | Default `"private"`. Controls export eligibility in shared bundles and hubs. |
 | `triggered_by` | `array<string>` | Event IDs that satisfied this wait (prevents duplicate firing and provides audit trail). |
 | `created_at` | `string` | RFC 3339 creation timestamp. |
 | `updated_at` | `string` | RFC 3339 last update timestamp. |
 | `ext` | `object` | Free-form extension metadata. |
+
+See `lifecycle.md` for how `baseline`, `then.target`, and state transitions behave.
 
 ---
 
@@ -71,7 +75,7 @@ An immutable fact envelope representing something observed, reported, or emitted
 | :--- | :--- | :--- |
 | `id` | `string` | Globally unique or namespaced event identifier. |
 | `type` | `string` | User-defined event type matching `Condition.event`. |
-| `time` | `string` | RFC 3339 timestamp when the event occurred or was observed. |
+| `time` | `string` | RFC 3339 timestamp when the event occurred, or was first observed if the source does not say. Compared with `Wait.baseline.observed_at`. |
 
 ### Optional Standard Fields
 
@@ -81,7 +85,7 @@ An immutable fact envelope representing something observed, reported, or emitted
 | `source` | `string` | Origin of the event (e.g., `alice/manual`, `alice/sensor`, `bob/agent`). |
 | `subject` | `string` | Optional related subject URI. |
 | `visibility` | `string` | Default `"private"`. |
-| `payload` | `object` | Free-form JSON object carrying event-specific details. |
+| `payload` | `object` | Free-form JSON object carrying event-specific details. By convention, `outcome` holds the ending as a short word (e.g., `approved`, `failed`, `cancelled`). |
 
 ---
 

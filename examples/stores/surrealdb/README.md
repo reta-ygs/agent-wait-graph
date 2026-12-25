@@ -13,31 +13,76 @@ Bind strictly to loopback (`127.0.0.1`) so the store is never exposed on the net
 
 ```sh
 mkdir -p ~/.local/share/agent-wait-graph
+export SURREAL_USER=root SURREAL_PASS="$SURREAL_LOCAL_PASS"
 surreal start \
   --bind 127.0.0.1:8789 \
-  --user root \
-  --pass "$SURREAL_LOCAL_PASS" \
   surrealkv://"$HOME/.local/share/agent-wait-graph/surreal.db"
 ```
 
-> Keep credentials out of Git and dotfiles repositories (for example, generate a `chmod 600` local credential file on first launch).
+> Keep credentials out of Git and dotfiles repositories (for example, generate a `chmod 600` local credential file on first launch). `SURREAL_USER` and `SURREAL_PASS` keep them out of the process arguments; export them in every shell that runs the commands below.
 
-## 2. Initialize Schemaless Tables
+## 2. Initialize Tables and Functions
 
 ```sh
-surreal import \
-  --endpoint http://127.0.0.1:8789 \
-  --username root \
-  --password "$SURREAL_LOCAL_PASS" \
-  --namespace agent_wait_graph \
-  --database main \
-  schema.surql
+for file in schema.surql functions.surql; do
+  surreal import \
+    --endpoint http://127.0.0.1:8789 \
+    --namespace agent_wait_graph \
+    --database main \
+    "$file"
+done
 ```
 
-## 3. Query & Export
+Both files can be imported again at any time; existing records are kept. Tested with SurrealDB 4.0.2.
 
-See [`queries.surql`](queries.surql) for:
-- Registering a `Wait`
-- Recording an `Event` and matching active `Wait` records
-- Querying active waits, approval bottlenecks, triggered items, and recurring watches
-- Exporting a portable `Exchange Bundle` JSON (excluding `visibility = "private"` when sharing)
+## 3. Register, Match, Finish
+
+[`functions.surql`](functions.surql) implements the transitions in [`lifecycle.md`](../../../skills/agent-wait-graph/references/lifecycle.md). Each call is a single statement, so it runs as one transaction, and every `UPDATE` is conditional on the state it expects.
+
+| Function | Effect | When repeated |
+| :--- | :--- | :--- |
+| `fn::awg::register($wait)` | Stores a new `waiting` wait. | Returns the wait with the same ID, or the `waiting` one with the same owner, subject, condition, `then`, and `recurring`. |
+| `fn::awg::record($event)` | Stores an event. | Returns the stored event. |
+| `fn::awg::match($owner)` | Moves the owner's satisfied waits to `triggered` and returns them. Handles `all`, `any`, `match`, trailing `*`, and `baseline`. | Returns nothing new. |
+| `fn::awg::finish($owner, $wait_id, $handled)` | After the follow-up work: `triggered` to `resolved`, or back to `waiting` for a recurring watch. `$handled` lists the event IDs the work covered since the previous finish; if another one arrived, nothing changes. Covered IDs are kept in `ext.handled`. | `changed: false` |
+| `fn::awg::cancel($owner, $wait_id)` | `waiting` or `triggered` to `cancelled`. | `changed: false` |
+
+- Call `match` as its own statement after **every** `register` and `record`, even when they return `created: false`.
+- `register` and `record` reject malformed input, because one unreadable record would stop `match` for all waits of its owner. Do not create records in the tables directly.
+- An existing wait keeps its `baseline`. `register` returns the stored one; if yours is newer, cancel that wait and register again with a new ID.
+- Always read `state` when `changed` is `false`: an unfinished or unknown wait returns that, too.
+- Concurrent registrations of the same wait write the same record ID, so only one succeeds. If you wrap calls in `BEGIN` / `COMMIT`, a concurrent writer can get a "Transaction write conflict"; repeat the same call with the same ID after a short random delay.
+- A `baseline` without `observed_at` never fires here; `queries.surql` lists such waits for review.
+
+### Pass input safely
+
+Do not paste titles, instructions, or chat text into SurrealQL. Write the record as JSON (the same shape as in an Exchange Bundle) and pass it Base64-encoded, so no character in it can end the string:
+
+```sh
+call() {
+  payload=$(base64 | tr -d '\n')
+  dir=$(mktemp -d)
+  (cd "$dir" && printf 'RETURN fn::awg::%s(encoding::json::decode(<string> encoding::base64::decode("%s")));\n' "$1" "$payload" |
+    surreal sql --endpoint http://127.0.0.1:8789 --namespace agent_wait_graph --database main --json --hide-welcome)
+  rc=$?
+  rm -rf "$dir"
+  return "$rc"
+}
+
+call register < wait.json
+call record < event.json
+```
+
+Decode the JSON on the server as shown, even when using the HTTP API. In SurrealDB 4.0.2, JSON variables sent to `/rpc` turn strings that look like record IDs into records, so a target such as `terminal:t5` is no longer a string.
+
+`surreal sql` writes every statement to `history.txt` in its working directory, and Base64 is not encryption. The example therefore runs in a temporary directory and removes it. Never run `surreal sql` inside a repository.
+
+If the server cannot be reached, `surreal sql` exits with an error and prints no result. Report the store as unknown, not as empty.
+
+## 4. Query & Export
+
+To try [`queries.surql`](queries.surql), pipe it to `surreal sql --multi` against a scratch database, from a scratch directory. It covers:
+- Registering a `Wait`, recording an `Event`, and matching
+- Querying active waits, human-blocked waits, triggered items with their outcomes, and stale or undecidable waits
+- Claiming a delivery to `then.target` so that it is sent only once, then finishing the wait
+- Exporting a portable `Exchange Bundle` JSON (entries that are `private` or have no `visibility` are excluded)

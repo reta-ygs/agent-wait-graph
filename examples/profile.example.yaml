@@ -23,15 +23,25 @@ conventions:
     release: "release:<org>/<repo>@<version>"
     issue: "issue:<project>-<number>"
     approval: "approval:<agent-or-owner>/<topic>"
+    session: "session:<name>"
 
   # Optional user-defined event names
   events:
-    - pr.merged
     - pr.opened
+    - pr.approved
+    - pr.changes_requested
+    - pr.merged
+    - pr.closed
+    - ci.passed
+    - ci.failed
+    - ci.cancelled
     - release.draft.created
     - release.published
+    - release.failed
+    - release.cancelled
     - release.confirmed
     - approval.granted
+    - approval.denied
 
 visualization:
   # Choose whatever renderer or format exists in your environment
@@ -43,10 +53,14 @@ visualization:
     - actionable
     - watches
 
+attention:
+  stale_after: 3d
+
 sensors:
   # Optional external observers that emit Event envelopes (all optional)
   # - kind: herdr-core          # Observe live agent blocked/done states via hc ls/events
   #   label_key: wait.subject
+  #   target_label_key: wait.target
   # - kind: manual              # Explicit human/agent event declarations
 
 exchange:

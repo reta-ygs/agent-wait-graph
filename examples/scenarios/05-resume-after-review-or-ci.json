@@ -1,0 +1,168 @@
+{
+  "schema_version": "0.1",
+  "owner": "alice",
+  "exported_at": "2026-12-19T12:00:00Z",
+  "waits": [
+    {
+      "id": "alice/wait-pr-401-review-2",
+      "title": "PR #401 waiting for a second review",
+      "owner": "alice",
+      "subject": "work:acme/checkout",
+      "actor": "agent",
+      "state": "waiting",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "any": [
+          {
+            "event": "pr.approved",
+            "ref": "pr:acme/app#401",
+            "actor": "human"
+          },
+          {
+            "event": "pr.changes_requested",
+            "ref": "pr:acme/app#401",
+            "actor": "human"
+          },
+          {
+            "event": "pr.merged",
+            "ref": "pr:acme/app#401",
+            "actor": "human"
+          },
+          {
+            "event": "pr.closed",
+            "ref": "pr:acme/app#401",
+            "actor": "human"
+          }
+        ]
+      },
+      "baseline": {
+        "observed_at": "2026-12-19T09:00:00Z",
+        "head_sha": "aaa1111",
+        "review_id": "5001"
+      },
+      "then": {
+        "mode": "propose",
+        "target": "session:api-worker",
+        "instruction": "PR #401 in acme/app adds the checkout API on branch checkout-api; the comments of review 5001 are addressed in aaa1111. If approved: ask alice before merging. If changes were requested: address the new comments and push. If merged: confirm that PR #402 still passes against main. If closed: stop and ask alice why."
+      },
+      "produces": [
+        {
+          "event": "pr.merged",
+          "ref": "pr:acme/app#401"
+        }
+      ],
+      "triggered_by": [],
+      "created_at": "2026-12-19T09:01:00Z",
+      "updated_at": "2026-12-19T09:01:00Z",
+      "ext": {
+        "links": [
+          {
+            "session": "session:api-worker",
+            "ref": "pr:acme/app#401",
+            "basis": "explicit"
+          },
+          {
+            "session": "session:api-worker",
+            "ref": "issue:acme-77",
+            "basis": "inferred",
+            "evidence": "mentioned in the PR description"
+          }
+        ]
+      }
+    },
+    {
+      "id": "alice/wait-pr-402-ci",
+      "title": "PR #402 waiting for CI on bbb2222",
+      "owner": "alice",
+      "subject": "work:acme/checkout",
+      "actor": "agent",
+      "state": "triggered",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "any": [
+          {
+            "event": "ci.passed",
+            "ref": "pr:acme/app#402",
+            "actor": "external",
+            "match": {
+              "head_sha": "bbb2222"
+            }
+          },
+          {
+            "event": "ci.failed",
+            "ref": "pr:acme/app#402",
+            "actor": "external",
+            "match": {
+              "head_sha": "bbb2222"
+            }
+          },
+          {
+            "event": "ci.cancelled",
+            "ref": "pr:acme/app#402",
+            "actor": "external",
+            "match": {
+              "head_sha": "bbb2222"
+            }
+          }
+        ]
+      },
+      "baseline": {
+        "observed_at": "2026-12-19T10:00:00Z",
+        "head_sha": "bbb2222"
+      },
+      "then": {
+        "mode": "notify",
+        "target": "session:web-worker",
+        "instruction": "PR #402 in acme/app adds the checkout page on branch checkout-web. If CI passed: tell alice it is ready for review. If CI failed: read the log of the run in the event, fix the cause on the same branch, and register a new wait for the new commit. If cancelled: ask alice before starting it again."
+      },
+      "triggered_by": [
+        "alice/evt-ci-run-9002-attempt-1"
+      ],
+      "created_at": "2026-12-19T10:01:00Z",
+      "updated_at": "2026-12-19T10:20:00Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "alice/evt-pr-acme-app-401-review-5001",
+      "type": "pr.changes_requested",
+      "time": "2026-12-19T08:40:00Z",
+      "ref": "pr:acme/app#401",
+      "source": "alice/pr-check",
+      "visibility": "team",
+      "payload": {
+        "outcome": "changes_requested",
+        "review_id": "5001",
+        "reviewer": "bob"
+      }
+    },
+    {
+      "id": "alice/evt-ci-run-9001-attempt-1",
+      "type": "ci.passed",
+      "time": "2026-12-19T10:05:00Z",
+      "ref": "pr:acme/app#402",
+      "source": "alice/ci-check",
+      "visibility": "team",
+      "payload": {
+        "outcome": "passed",
+        "head_sha": "aaa9999",
+        "run_id": "9001"
+      }
+    },
+    {
+      "id": "alice/evt-ci-run-9002-attempt-1",
+      "type": "ci.failed",
+      "time": "2026-12-19T10:19:00Z",
+      "ref": "pr:acme/app#402",
+      "source": "alice/ci-check",
+      "visibility": "team",
+      "payload": {
+        "outcome": "failed",
+        "head_sha": "bbb2222",
+        "run_id": "9002"
+      }
+    }
+  ]
+}
