@@ -55,7 +55,7 @@ Before reading or writing data, resolve the single store for the current environ
   - Transition matched one-shot waits to `state: "triggered"` and append the event ID to `triggered_by`. Make every transition conditional on the current state, so repeating it changes nothing.
 - **Resolve or Cancel**: Once the follow-up work for a triggered one-shot wait is completed (or no longer needed), set `state` to `"resolved"` or `"cancelled"`. Do not close `recurring: true` watches after a single match. Seeing the same event again never resolves a wait.
 - **Visualize**: Compute the four renderer-agnostic views defined in `references/views.md` (Dependency Graph, Root Blockers & Approval Bottlenecks, Actionable Queue, Active Watches) and present them using whatever visualization method or renderer the user prefers.
-- **Exchange**: When sharing with teammates or syncing with an event hub, filter out `visibility: "private"` entries, scrub local-only details, and emit an Exchange Bundle conforming to `references/schema.md`. When importing external bundles, merge non-destructively without overwriting local entries owned by another `owner`.
+- **Exchange**: When sharing with teammates or syncing with an event hub, filter out `visibility: "private"` entries, scrub local-only details (including `then.target`), and emit an Exchange Bundle conforming to `references/schema.md`. When importing external bundles, merge non-destructively without overwriting local entries owned by another `owner`.
 
 ## Safety Guardrails
 

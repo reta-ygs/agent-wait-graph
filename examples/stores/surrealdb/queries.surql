@@ -89,7 +89,11 @@ RETURN {
   waits: (
     SELECT * FROM wait
     WHERE (visibility ?? "private") != "private"
-  ).map(|$row| object::extend(object::remove($row, "wait_id"), { id: $row.wait_id })),
+  ).map(|$row| object::extend(
+    object::remove($row, "wait_id"),
+    IF $row.then.target = NONE { { id: $row.wait_id } }
+    ELSE { { id: $row.wait_id, then: object::remove($row.then, "target") } }
+  )),
   events: (
     SELECT * FROM event
     WHERE (visibility ?? "private") != "private"

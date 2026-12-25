@@ -19,15 +19,7 @@ DEFINE FUNCTION OVERWRITE fn::awg::valid($condition: any) {
   RETURN $children.all(|$child| fn::awg::valid($child));
 };
 
-DEFINE FUNCTION OVERWRITE fn::awg::facts($condition: object, $since: option<datetime>, $seen: array) {
-  IF type::is_array($condition.any) {
-    LET $parts = $condition.any.map(|$child| fn::awg::facts($child, $since, $seen));
-    RETURN array::distinct(array::flatten($parts));
-  };
-  IF type::is_array($condition.all) {
-    LET $parts = $condition.all.map(|$child| fn::awg::facts($child, $since, $seen));
-    RETURN IF $parts.any(|$part| array::len($part) = 0) { [] } ELSE { array::distinct(array::flatten($parts)) };
-  };
+DEFINE FUNCTION OVERWRITE fn::awg::leaf($condition: object, $since: option<datetime>, $seen: array) {
   LET $ref = $condition.ref;
   LET $prefix = IF type::is_string($ref) AND string::ends_with($ref, "*") {
     string::slice($ref, 0, string::len($ref) - 1)
@@ -38,9 +30,37 @@ DEFINE FUNCTION OVERWRITE fn::awg::facts($condition: object, $since: option<date
       AND ($ref = NONE OR ref = $ref OR ($prefix != NONE AND string::starts_with(ref ?? "", $prefix)))
       AND ($since = NONE OR <datetime> time > $since)
       AND event_id NOT IN $seen
-    ORDER BY time ASC;
-  RETURN $found.filter(|$event| $match.all(|$pair| ($event.payload ?? {})[$pair[0]] = $pair[1]))
-    .map(|$event| $event.event_id);
+    ORDER BY time ASC, event_id ASC;
+  RETURN $found.filter(|$event| $match.all(|$pair| ($event.payload ?? {})[$pair[0]] = $pair[1]));
+};
+
+DEFINE FUNCTION OVERWRITE fn::awg::facts($condition: object, $since: option<datetime>, $seen: array) {
+  IF type::is_array($condition.any) {
+    LET $parts = $condition.any.map(|$child| fn::awg::facts($child, $since, $seen));
+    RETURN array::distinct(array::flatten($parts));
+  };
+  IF type::is_array($condition.all) {
+    LET $parts = $condition.all.map(|$child| fn::awg::facts($child, $since, $seen));
+    RETURN IF $parts.any(|$part| array::len($part) = 0) { [] } ELSE { array::distinct(array::flatten($parts)) };
+  };
+  RETURN fn::awg::leaf($condition, $since, $seen).map(|$event| $event.event_id);
+};
+
+DEFINE FUNCTION OVERWRITE fn::awg::first($condition: object, $since: option<datetime>) {
+  IF type::is_array($condition.any) {
+    LET $ends = $condition.any.map(|$child| fn::awg::first($child, $since)).filter(|$end| $end != NONE);
+    RETURN array::sort($ends)[0];
+  };
+  IF type::is_array($condition.all) {
+    LET $ends = $condition.all.map(|$child| fn::awg::first($child, $since));
+    IF $ends.any(|$end| $end = NONE) {
+      RETURN NONE;
+    };
+    LET $last = array::last(array::sort($ends));
+    RETURN [$last[0], $last[1], array::distinct(array::flatten($ends.map(|$end| $end[2])))];
+  };
+  LET $found = fn::awg::leaf($condition, $since, [])[0];
+  RETURN IF $found = NONE { NONE } ELSE { [<datetime> $found.time, $found.event_id, [$found.event_id]] };
 };
 
 DEFINE FUNCTION OVERWRITE fn::awg::register($wait: object) {
@@ -115,11 +135,18 @@ DEFINE FUNCTION OVERWRITE fn::awg::record($event: object) {
 DEFINE FUNCTION OVERWRITE fn::awg::match($owner: string) {
   LET $now = time::now();
   LET $due = (SELECT id, wait_id, state, triggered_by,
-      fn::awg::facts(
-        waiting_for,
-        IF baseline.observed_at = NONE { NONE } ELSE { <datetime> baseline.observed_at },
-        IF recurring = true { triggered_by ?? [] } ELSE { [] }
-      ) AS facts
+      IF recurring = true {
+        fn::awg::facts(
+          waiting_for,
+          IF baseline.observed_at = NONE { NONE } ELSE { <datetime> baseline.observed_at },
+          triggered_by ?? []
+        )
+      } ELSE {
+        fn::awg::first(
+          waiting_for,
+          IF baseline.observed_at = NONE { NONE } ELSE { <datetime> baseline.observed_at }
+        )[2] ?? []
+      } AS facts
     FROM wait
     WHERE owner = $owner
       AND (baseline = NONE OR baseline.observed_at != NONE)

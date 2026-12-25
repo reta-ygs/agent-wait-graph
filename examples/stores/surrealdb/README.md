@@ -43,11 +43,12 @@ Both files can be imported again at any time; existing records are kept. Tested 
 | :--- | :--- | :--- |
 | `fn::awg::register($wait)` | Stores a new `waiting` wait. | Returns the wait with the same ID, or the `waiting` one with the same owner, subject, condition, `then`, and `recurring`. |
 | `fn::awg::record($event)` | Stores an event. | Returns the stored event. |
-| `fn::awg::match($owner)` | Moves the owner's satisfied waits to `triggered` and returns them. Handles `all`, `any`, `match`, trailing `*`, and `baseline`. | Returns nothing new. |
+| `fn::awg::match($owner)` | Moves the owner's satisfied waits to `triggered` and returns them. Handles `all`, `any`, `match`, trailing `*`, and `baseline`. A one-shot wait records only the ending that satisfied it first; a recurring watch records every new event. | Returns nothing new. |
 | `fn::awg::finish($owner, $wait_id, $handled)` | After the follow-up work: `triggered` to `resolved`, or back to `waiting` for a recurring watch. `$handled` lists the event IDs the work covered since the previous finish; if another one arrived, nothing changes. Covered IDs are kept in `ext.handled`. | `changed: false` |
 | `fn::awg::cancel($owner, $wait_id)` | `waiting` or `triggered` to `cancelled`. | `changed: false` |
 
 - Call `match` as its own statement after **every** `register` and `record`, even when they return `created: false`.
+- When several endings are visible at once, the earliest event time wins, then the lowest event ID. An `all` records the earliest event of each branch and counts as satisfied at the latest of them.
 - `register` and `record` reject malformed input, because one unreadable record would stop `match` for all waits of its owner. Do not create records in the tables directly.
 - An existing wait keeps its `baseline`. `register` returns the stored one; if yours is newer, cancel that wait and register again with a new ID.
 - Always read `state` when `changed` is `false`: an unfinished or unknown wait returns that, too.
@@ -70,8 +71,13 @@ call() {
 }
 
 call register < wait.json
+call match < owner.json
+
 call record < event.json
+call match < owner.json
 ```
+
+`owner.json` holds the wait's `owner` as a JSON string, such as `"alice"`. Each `call` is a separate transaction, so `match` sees the write before it.
 
 Decode the JSON on the server as shown, even when using the HTTP API. In SurrealDB 4.0.2, JSON variables sent to `/rpc` turn strings that look like record IDs into records, so a target such as `terminal:t5` is no longer a string.
 
@@ -85,4 +91,4 @@ To try [`queries.surql`](queries.surql), pipe it to `surreal sql --multi` agains
 - Registering a `Wait`, recording an `Event`, and matching
 - Querying active waits, human-blocked waits, triggered items with their outcomes, and stale or undecidable waits
 - Claiming a delivery to `then.target` so that it is sent only once, then finishing the wait
-- Exporting a portable `Exchange Bundle` JSON (entries that are `private` or have no `visibility` are excluded)
+- Exporting a portable `Exchange Bundle` JSON (entries that are `private` or have no `visibility` are excluded, and `then.target` is dropped because it names a local session; review free text such as `then.instruction` and `ext` yourself)
