@@ -11,6 +11,7 @@ Given a set of active `Wait` records (`state` in `["waiting", "triggered"]`; a r
 
 1. **Wait Nodes**: Each `Wait` becomes a node identified by `wait.id` (labeled by `title` or `subject`).
    - Only a wait in state `waiting` is blocked, so in rules 2 to 4 only such a `Wait B` gets incoming edges. A `triggered` wait can still be the source of an edge: finishing it is what unblocks the others.
+   - Under `all`, a branch that recorded events newer than the baseline already satisfy is done (that approval has been given): rules 2 to 4 draw no edge for its leaves.
    - Draw edges into a recurring watch differently (for example dashed), because no work is stopped behind it.
 2. **Event-Based Linking (Primary)**:
    - A wait never links to itself: here and in rule 3, `A.id != B.id`. A wait may produce an event it also waits for, such as the merge of its own PR.
@@ -22,7 +23,7 @@ Given a set of active `Wait` records (`state` in `["waiting", "triggered"]`; a r
 4. **External / Root Blocker Nodes**:
    - If a leaf condition `C` does not match any **other** `Wait` in the current dataset, synthesize a virtual upstream **Blocker Node** keyed by `(C.event, C.ref, C.actor)` and add an edge **`Blocker` ──▶ `Wait B`** labeled with the event.
    - Alternative endings of one resource (approved / changes requested / merged / closed) are one blocker, not several: merge leaves that are direct children of the same `any` and share `ref` and `actor`, and key the node by `(ref, actor, set of events)`. Never merge leaves under `all`: two required approvals are two blockers.
-   - Under `all`, skip a leaf that a recorded event newer than the baseline already satisfies: that approval has been given.
+   - A `time.reached` leaf beside other endings in the same `any` is their deadline: show it with their blocker, not as a root blocker of its own.
    - If any ending within the same `any` is linked to another `Wait`, do not synthesize a blocker for unlinked endings that share both its `ref` and its `actor`. Endings with another `actor` keep their blocker.
    - This automatically represents human approvals, external team deliverables, and system releases without requiring dummy task records.
 5. **Cycle Detection**:

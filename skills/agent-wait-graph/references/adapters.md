@@ -60,7 +60,7 @@ Check the wait's `baseline` first. A state that already held at registration is 
 ### Candidate Sensor Patterns (Non-Normative)
 
 - **External terminal / agent supervisor (e.g., `herdr-core`)**: Observe live agent sessions from outside using structured status snapshots and live event streams (e.g., `blocked` for human-approval waits, `done`/`error` for completion), correlate sessions with labels, and convert transitions into `Event` envelopes without scraping terminal text.
-- **Clock**: Record `time.reached` for each `time:<RFC 3339 UTC>` ref that has passed. Run it first, independently of sensors that can fail.
+- **Clock**: Record `time.reached` for each `time:<RFC 3339 UTC>` ref that has passed (`lifecycle.md`).
 - **Tracker / VCS / Chat checks**: Poll or subscribe to pull request, issue, release, or confirmation events and map them to user-defined `Event` types.
 
 ### Linking Sessions to Work Items (Optional)

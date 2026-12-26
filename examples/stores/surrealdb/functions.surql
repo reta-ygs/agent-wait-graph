@@ -77,7 +77,8 @@ DEFINE FUNCTION OVERWRITE fn::awg::times($condition: any) {
   RETURN fn::awg::leaves($condition).filter(|$leaf| $leaf.event = "time.reached").map(|$leaf| {
     LET $ref = <string> ($leaf.ref ?? "");
     LET $text = IF string::starts_with($ref, "time:") { string::slice($ref, 5) } ELSE { "" };
-    RETURN { ref: $leaf.ref, at: IF string::is_datetime($text) { <datetime> $text } ELSE { NONE } };
+    LET $complete = string::matches($text, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$");
+    RETURN { ref: $leaf.ref, at: IF $complete AND string::is_datetime($text) { <datetime> $text } ELSE { NONE } };
   });
 };
 
@@ -223,10 +224,13 @@ DEFINE FUNCTION OVERWRITE fn::awg::claim($owner: string, $wait_id: string, $clai
       ext.delivered = triggered_by,
       ext.delivery = { state: "sending", claim: $claim, claimed_at: time::now() }
     WHERE wait_id = $wait_id AND owner = $owner AND state = "triggered"
-      AND ext.delivered != triggered_by AND ext.delivery.state != "sending"
+      AND ext.delivered != triggered_by AND ext.delivery.state NOT IN ["sending", "unknown"]
     RETURN AFTER)[0];
   LET $current = $changed ?? (SELECT * FROM wait WHERE wait_id = $wait_id AND owner = $owner)[0];
-  RETURN { wait_id: $wait_id, state: $current.state, delivery: $current.ext.delivery, changed: $changed != NONE };
+  RETURN {
+    wait_id: $wait_id, state: $current.state, delivery: $current.ext.delivery, changed: $changed != NONE,
+    events: array::complement($current.ext.delivered ?? [], $current.ext.handled ?? []), then: $current.then
+  };
 };
 
 DEFINE FUNCTION OVERWRITE fn::awg::settle($owner: string, $wait_id: string, $claim: string, $result: string) {

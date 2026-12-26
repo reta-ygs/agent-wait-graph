@@ -33,16 +33,17 @@ A question left in a conversation is easily lost. Register each question that wo
 - Write the question so that it can be answered without the conversation: in `title`, or in `ext.question` if it is long. Put the choices in `ext.options`.
 - Go on with work that does not depend on the answer.
 - Put the answer in the event: `payload: { "outcome": "answered", "answer": "..." }`, with the chosen option or a short summary and no secrets.
-- If the user answers in the conversation, record the event at once, but do not deliver it to the agent that has just heard it.
-- The first recorded answer stands; a changed mind is a new question. Cancel a question that no longer matters.
-- Silence is not an answer. If work must go on without one, add a deadline.
+- If the user answers in the conversation, record the event at once. The agent that heard the answer acts on it and finishes the wait itself; do not also deliver it to that agent.
+- Derive the event ID from the answer (its message ID or time), not from the question's ref alone.
+- The first recorded answer stands. A changed mind, or asking again, is a new question: a new wait with a new ref. Cancel a question that no longer matters.
+- Silence is not an answer. If work must go on without one, add a deadline. Once the deadline fires, the wait is no longer open and a later answer triggers nothing, so ask again if the answer is still needed.
 - An answer covers only what was asked. It authorizes an action only if the question named that action.
 
 ### Wait for a point in time
 
 Use the event `time.reached` with the ref `time:<RFC 3339 UTC>`, such as `time:2026-12-24T00:00:00Z`. As a branch of `any` it is a deadline, and the instruction must say what to do when time runs out.
 
-- Convert local time to UTC once, when registering, and repeat the result to the user with its offset. Refuse a time that is ambiguous or already past.
+- Convert local time to UTC once, when registering, and confirm the time to the user in their local time with its offset (`2026-12-24 09:00 +09:00`). Refuse a time that is ambiguous or already past.
 - Record the event only once the clock has reached the time, never in advance: matching does not check for future times.
 - Set `Event.time` to the planned time, not the time of the check, and derive the event ID from it.
 - Check the clock before other sensors, and whatever they answer. A time missed while the host was down is reached at the next check; tell the resuming agent how late it is.
@@ -64,7 +65,8 @@ Without a `baseline`, any matching fact satisfies the wait, however old. That su
 
 - Prefer a stable role name (`session:api-worker`) over an address that disappears with a restart (`terminal:t5`).
 - If the target is missing or cannot be resolved, show the wait to the user. Never guess.
-- A name does not prove that the same session still holds it. If instructions are delivered automatically, also record which instance held the name, for example in `ext.target_instance` (a session ID, or an address with its creation time). Deliver only to that instance or to a successor explicitly recorded as taking over. Otherwise, or if several sessions match or no instance was recorded, show the wait to the user, unless the user has decided that the name alone is enough.
+- A name does not prove that the same session still holds it. If instructions are delivered automatically, also record which instance held the name, for example in `ext.target_instance` (a session ID, or an address with its creation time).
+- Deliver automatically only to that instance, or to a successor explicitly recorded as taking over. In every other case, show the wait to the user. The user may decide that the name alone is enough.
 - Deliver only for waits you own. A target in an imported bundle names a session in someone else's environment.
 
 ### Write a self-contained instruction

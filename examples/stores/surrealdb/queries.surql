@@ -49,7 +49,7 @@ RETURN fn::awg::record({
 });
 RETURN fn::awg::match("alice");
 
--- Record the points in time that have been reached, then match (run this before other sensors)
+-- Record the points in time that have been reached, then match
 RETURN fn::awg::tick("alice");
 RETURN fn::awg::match("alice");
 
@@ -105,7 +105,8 @@ SELECT wait_id, title, then.target AS target, ext.delivery AS delivery FROM wait
       OR (ext.delivery.state = "sending" AND ext.delivery.claimed_at < time::now() - 5m));
 
 -- 4. Claim the delivery to then.target, send, and record the result under the same claim.
--- Use a new random claim for each attempt, and send only if `changed` is true.
+-- Use a new random claim for each attempt, and send only if `changed` is true (README.md covers a lost reply).
+-- Build the message from `then` and `events` in this result: a separate read can miss an event that the claim covers.
 RETURN fn::awg::claim("alice", "alice/wait-pr-102", "claim-7f3a");
 -- "sent" | "unsent" (certainly not sent: may be claimed again) | "unknown" (do not send again)
 RETURN fn::awg::settle("alice", "alice/wait-pr-102", "claim-7f3a", "sent");
@@ -122,11 +123,12 @@ RETURN {
     SELECT * FROM wait
     WHERE (visibility ?? "private") != "private"
   ).map(|$row| object::extend(
-    object::extend(object::remove($row, "wait_id"), { id: $row.wait_id }),
+    object::extend(object::remove($row, ["wait_id", "then", "ext"]), { id: $row.wait_id }),
     object::extend(
-      IF $row.then = NONE { {} } ELSE { { then: object::remove($row.then, "target") } },
-      IF $row.ext = NONE { {} }
-        ELSE { { ext: object::remove($row.ext, ["target_instance", "delivered", "delivery"]) } }
+      IF type::is_object($row.then) { { then: object::remove($row.then, "target") } } ELSE { {} },
+      IF type::is_object($row.ext) {
+        { ext: object::remove($row.ext, ["target_instance", "delivered", "delivery"]) }
+      } ELSE { {} }
     )
   )),
   events: (
