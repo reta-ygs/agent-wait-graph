@@ -59,7 +59,7 @@ A waiting contract (subscription) describing what an agent, task, or human is wa
 | `triggered_by` | `array<string>` | Event IDs that satisfied this wait (prevents duplicate firing and provides audit trail). |
 | `created_at` | `string` | RFC 3339 creation timestamp. |
 | `updated_at` | `string` | RFC 3339 last update timestamp. |
-| `ext` | `object` | Free-form extension metadata. |
+| `ext` | `object` | Free-form extension metadata. Optional conventions: `question`, `options`, `target_instance`, `check` (`lifecycle.md`). |
 
 See `lifecycle.md` for how `baseline`, `then.target`, and state transitions behave.
 
@@ -85,7 +85,7 @@ An immutable fact envelope representing something observed, reported, or emitted
 | `source` | `string` | Origin of the event (e.g., `alice/manual`, `alice/sensor`, `bob/agent`). |
 | `subject` | `string` | Optional related subject URI. |
 | `visibility` | `string` | Default `"private"`. |
-| `payload` | `object` | Free-form JSON object carrying event-specific details. By convention, `outcome` holds the ending as a short word (e.g., `approved`, `failed`, `cancelled`). |
+| `payload` | `object` | Free-form JSON object carrying event-specific details. By convention, `outcome` holds the ending as a short word (e.g., `approved`, `failed`, `cancelled`), and `answer` the reply to a question. |
 
 ---
 
