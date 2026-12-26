@@ -55,9 +55,12 @@ Instead, when inspecting an external resource referenced by an active `Wait`, if
 
 Check the wait's `baseline` first. A state that already held at registration is an old fact: a second review wait on the same pull request must not fire on the review that ended the first one. Set `Event.time` to when the fact occurred, not to when the check ran.
 
+`lifecycle.md` covers failed checks, endings from before registration, and endings derived from a set, such as "CI passed".
+
 ### Candidate Sensor Patterns (Non-Normative)
 
 - **External terminal / agent supervisor (e.g., `herdr-core`)**: Observe live agent sessions from outside using structured status snapshots and live event streams (e.g., `blocked` for human-approval waits, `done`/`error` for completion), correlate sessions with labels, and convert transitions into `Event` envelopes without scraping terminal text.
+- **Clock**: Record `time.reached` for each `time:<RFC 3339 UTC>` ref that has passed. Run it first, independently of sensors that can fail.
 - **Tracker / VCS / Chat checks**: Poll or subscribe to pull request, issue, release, or confirmation events and map them to user-defined `Event` types.
 
 ### Linking Sessions to Work Items (Optional)
@@ -95,4 +98,4 @@ Because every local `Wait` is already an event subscription and every fact is an
    - Each member's agent subscribes its `visibility != "private"` waits to the hub and publishes shareable events.
    - When a matching event arrives from a teammate or external integration, the receiving agent records the `Event` locally, marks its local `Wait` as `triggered` if the event is newer than the `baseline`, and follows `then.mode` (`notify` / `propose` / `auto`).
 3. **Privacy Boundary**:
-   - Enforce an outbound filter before anything leaves the local machine: only emit entries whose `visibility` permits sharing, and strip local paths, secrets, private notes, and local-only session names from `ext`, `payload`, `baseline`, and `then` (`target` and `instruction`).
+   - Enforce an outbound filter before anything leaves the local machine: only emit entries whose `visibility` permits sharing, and strip local paths, secrets, private notes, and local-only session details (such as `ext.target_instance` and delivery records) from `ext`, `payload`, `baseline`, and `then` (`target` and `instruction`).

@@ -24,6 +24,8 @@ conventions:
     issue: "issue:<project>-<number>"
     approval: "approval:<agent-or-owner>/<topic>"
     session: "session:<name>"
+    question: "question:<agent-or-owner>/<topic>"
+    time: "time:<RFC 3339 UTC>"
 
   # Optional user-defined event names
   events:
@@ -42,6 +44,8 @@ conventions:
     - release.confirmed
     - approval.granted
     - approval.denied
+    - question.answered
+    - time.reached
 
 visualization:
   # Choose whatever renderer or format exists in your environment

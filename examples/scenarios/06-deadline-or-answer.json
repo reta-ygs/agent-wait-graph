@@ -1,0 +1,111 @@
+{
+  "schema_version": "0.1",
+  "owner": "alice",
+  "exported_at": "2026-12-24T00:06:00Z",
+  "waits": [
+    {
+      "id": "alice/wait-question-checkout-db",
+      "title": "Which database should the checkout service use?",
+      "owner": "alice",
+      "subject": "work:acme/checkout",
+      "actor": "agent",
+      "state": "triggered",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "any": [
+          {
+            "event": "question.answered",
+            "ref": "question:alice/checkout-db",
+            "actor": "human"
+          },
+          {
+            "event": "time.reached",
+            "ref": "time:2026-12-24T00:00:00Z",
+            "actor": "external"
+          }
+        ]
+      },
+      "baseline": {
+        "observed_at": "2026-12-22T08:00:00Z"
+      },
+      "then": {
+        "mode": "propose",
+        "target": "session:api-worker",
+        "instruction": "The checkout service in acme/app (branch checkout-api) needs a database; alice was asked to choose PostgreSQL or SQLite by 2026-12-24 09:00 +09:00. If answered: implement the choice in payload.answer. If the time is reached without an answer: nothing has been decided. Continue with the parts that do not need the database, and ask alice again in the daily summary."
+      },
+      "triggered_by": [
+        "alice/evt-time:2026-12-24T00:00:00Z"
+      ],
+      "created_at": "2026-12-22T08:01:00Z",
+      "updated_at": "2026-12-24T00:05:00Z",
+      "ext": {
+        "question": "The checkout service must store orders. PostgreSQL needs a server but allows several writers; SQLite needs no server but allows one writer. Which one should it use?",
+        "options": [
+          "PostgreSQL",
+          "SQLite"
+        ]
+      }
+    },
+    {
+      "id": "alice/wait-question-checkout-currency",
+      "title": "Should checkout support currencies other than JPY in the first release?",
+      "owner": "alice",
+      "subject": "work:acme/checkout",
+      "actor": "agent",
+      "state": "resolved",
+      "recurring": false,
+      "visibility": "team",
+      "waiting_for": {
+        "event": "question.answered",
+        "ref": "question:alice/checkout-currency",
+        "actor": "human"
+      },
+      "baseline": {
+        "observed_at": "2026-12-22T08:00:00Z"
+      },
+      "then": {
+        "mode": "notify",
+        "target": "session:api-worker",
+        "instruction": "Set the scope of the price fields in acme/app (branch checkout-api) from payload.answer."
+      },
+      "triggered_by": [
+        "alice/evt-question:alice/checkout-currency"
+      ],
+      "created_at": "2026-12-22T08:02:00Z",
+      "updated_at": "2026-12-22T09:30:00Z",
+      "ext": {
+        "options": [
+          "JPY only",
+          "Several currencies"
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "alice/evt-question:alice/checkout-currency",
+      "type": "question.answered",
+      "time": "2026-12-22T09:10:00Z",
+      "ref": "question:alice/checkout-currency",
+      "source": "alice/conversation",
+      "visibility": "team",
+      "payload": {
+        "outcome": "answered",
+        "answer": "JPY only"
+      }
+    },
+    {
+      "id": "alice/evt-time:2026-12-24T00:00:00Z",
+      "type": "time.reached",
+      "time": "2026-12-24T00:00:00Z",
+      "ref": "time:2026-12-24T00:00:00Z",
+      "source": "alice/clock",
+      "visibility": "team",
+      "payload": {
+        "outcome": "reached",
+        "recorded_at": "2026-12-24T00:05:00Z"
+      }
+    }
+  ]
+}
