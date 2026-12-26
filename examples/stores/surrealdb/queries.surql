@@ -49,8 +49,7 @@ RETURN fn::awg::record({
 });
 RETURN fn::awg::match("alice");
 
--- Record the points in time that have been reached, then match
-RETURN fn::awg::tick("alice");
+-- Match on a schedule, too: `match` first records the points in time that have been reached
 RETURN fn::awg::match("alice");
 
 -- 3. Default visualization queries (active waits, triggered items, recurring watches)
@@ -85,14 +84,15 @@ SELECT wait_id, title, updated_at, baseline FROM wait
       OR fn::awg::times(waiting_for).any(|$time| $time.at = NONE))
   ORDER BY updated_at ASC;
 
--- Overdue waits: the time has passed but was never recorded, so nothing is running `tick`
+-- Overdue waits: the time has passed but was never recorded, so nothing is running `match`
 LET $reached = SELECT VALUE ref FROM event WHERE type = "time.reached";
 SELECT wait_id, title, fn::awg::times(waiting_for) AS times FROM wait
   WHERE state = "waiting"
     AND fn::awg::times(waiting_for).any(|$time|
       $time.at != NONE AND $time.at < time::now() - 15m AND $time.ref NOT IN $reached);
 
--- Possibly ended before registration: act on it and cancel the wait, unless the fact can happen again
+-- Possibly ended before registration. `earlier.complete` true: act on it and cancel the wait, unless it can happen again.
+-- False: only a branch of an `all` happened earlier, so the wait has not ended.
 SELECT * FROM (
   SELECT wait_id, title, fn::awg::earlier(waiting_for, baseline) AS earlier FROM wait
     WHERE state = "waiting" AND recurring != true

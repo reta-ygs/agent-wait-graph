@@ -82,6 +82,16 @@ DEFINE FUNCTION OVERWRITE fn::awg::times($condition: any) {
   });
 };
 
+DEFINE FUNCTION OVERWRITE fn::awg::ended($condition: any, $until: datetime) {
+  IF type::is_array($condition.any) {
+    RETURN $condition.any.any(|$child| fn::awg::ended($child, $until));
+  };
+  IF type::is_array($condition.all) {
+    RETURN $condition.all.all(|$child| fn::awg::ended($child, $until));
+  };
+  RETURN fn::awg::leaf($condition, NONE, []).any(|$event| <datetime> $event.time <= $until);
+};
+
 DEFINE FUNCTION OVERWRITE fn::awg::earlier($condition: any, $baseline: any) {
   IF $baseline.observed_at = NONE {
     RETURN NONE;
@@ -92,7 +102,10 @@ DEFINE FUNCTION OVERWRITE fn::awg::earlier($condition: any, $baseline: any) {
     .map(|$event| [<datetime> $event.time, $event.event_id, $event.type, $event.payload.outcome]);
   LET $last = array::last(array::sort($old));
   RETURN IF $last = NONE { NONE } ELSE {
-    { event_id: $last[1], type: $last[2], time: $last[0], outcome: $last[3] }
+    {
+      event_id: $last[1], type: $last[2], time: $last[0], outcome: $last[3],
+      complete: fn::awg::ended($condition, $since)
+    }
   };
 };
 
@@ -192,6 +205,7 @@ DEFINE FUNCTION OVERWRITE fn::awg::tick($owner: string) {
 
 DEFINE FUNCTION OVERWRITE fn::awg::match($owner: string) {
   LET $now = time::now();
+  LET $reached = fn::awg::tick($owner);
   LET $due = (SELECT id, wait_id, state, triggered_by,
       IF recurring = true {
         fn::awg::facts(
@@ -221,15 +235,19 @@ DEFINE FUNCTION OVERWRITE fn::awg::match($owner: string) {
 
 DEFINE FUNCTION OVERWRITE fn::awg::claim($owner: string, $wait_id: string, $claim: string) {
   LET $changed = (UPDATE wait SET
-      ext.delivered = triggered_by,
-      ext.delivery = { state: "sending", claim: $claim, claimed_at: time::now() }
+      ext.delivery = {
+        state: "sending", claim: $claim, claimed_at: time::now(),
+        events: array::complement(triggered_by, array::concat(ext.delivered ?? [], ext.handled ?? []))
+      },
+      ext.delivered = array::union(ext.delivered ?? [], triggered_by)
     WHERE wait_id = $wait_id AND owner = $owner AND state = "triggered"
-      AND ext.delivered != triggered_by AND ext.delivery.state NOT IN ["sending", "unknown"]
+      AND array::len(array::complement(triggered_by, array::concat(ext.delivered ?? [], ext.handled ?? []))) > 0
+      AND ext.delivery.state NOT IN ["sending", "unknown"]
     RETURN AFTER)[0];
   LET $current = $changed ?? (SELECT * FROM wait WHERE wait_id = $wait_id AND owner = $owner)[0];
   RETURN {
     wait_id: $wait_id, state: $current.state, delivery: $current.ext.delivery, changed: $changed != NONE,
-    events: array::complement($current.ext.delivered ?? [], $current.ext.handled ?? []), then: $current.then
+    events: $current.ext.delivery.events ?? [], then: $current.then
   };
 };
 
@@ -238,7 +256,7 @@ DEFINE FUNCTION OVERWRITE fn::awg::settle($owner: string, $wait_id: string, $cla
     THROW "result must be sent, unsent, or unknown";
   };
   LET $changed = (UPDATE wait SET
-      ext.delivered = IF $result = "unsent" { NONE } ELSE { ext.delivered },
+      ext.delivered = IF $result = "unsent" { array::complement(ext.delivered, ext.delivery.events) } ELSE { ext.delivered },
       ext.delivery.state = $result,
       ext.delivery.settled_at = time::now()
     WHERE wait_id = $wait_id AND owner = $owner AND ext.delivery.claim = $claim

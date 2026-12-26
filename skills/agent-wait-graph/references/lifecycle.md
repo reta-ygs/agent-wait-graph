@@ -46,7 +46,7 @@ Use the event `time.reached` with the ref `time:<RFC 3339 UTC>`, such as `time:2
 - Convert local time to UTC once, when registering, and confirm the time to the user in their local time with its offset (`2026-12-24 09:00 +09:00`). Refuse a time that is ambiguous or already past.
 - Record the event only once the clock has reached the time, never in advance: matching does not check for future times.
 - Set `Event.time` to the planned time, not the time of the check, and derive the event ID from it.
-- Check the clock before other sensors, and whatever they answer. A time missed while the host was down is reached at the next check; tell the resuming agent how late it is.
+- Check the clock before other sensors, and whatever they answer. Do the same before matching any event, so that an answer from after a deadline cannot win only because the clock had not been checked yet. A time missed while the host was down is reached at the next check; tell the resuming agent how late it is.
 - Use it when the clock really is the condition, not to guess how long something takes.
 
 ### Record a baseline
@@ -112,7 +112,7 @@ An ID that already exists is a reason to skip the insert, **not** the matching: 
 ### What a check may conclude
 
 - **A check that failed proves nothing.** Unreachable, unauthorized, rate-limited, or not found: keep the wait, note the reason and the last successful check beside the condition (for example in `ext.check`), and retry less often.
-- **Ended before registration.** If an ending that cannot repeat (merged, closed, done) is not newer than the baseline, nothing newer will come. Do not trigger, but do not wait silently either: show the wait with that outcome, so that its owner can act on it and cancel it.
+- **Ended before registration.** If an ending that cannot repeat (merged, closed, done) is not newer than the baseline, nothing newer will come. This applies to the whole condition: one old branch of an `all` is not its ending. Do not trigger, but do not wait silently either: show the wait with that outcome, so that its owner can act on it and cancel it.
 - **Endings of a set**, such as all checks of a commit. Require at least one member, every member finished, and a short settling time in which no new member appears; right after a push, some have not started yet. Ignore members replaced by a newer run. Set `Event.time` to the time of the last member and derive the event ID from the member IDs.
 
 A checker only moves waits to `triggered`. It never finishes or cancels them.
@@ -154,6 +154,7 @@ When delivering an instruction to `then.target`:
 
 - Claim the delivery with a conditional update before sending, so that two watchers do not both send. Mark the claim with a unique token, so that only its holder records the result.
 - After claiming, check the target again. Send only to a live agent that is ready for input. Text sent to a bare shell can run as a command, and text sent to a permission prompt can answer it.
+- Deliver only events that no earlier delivery covered: a recurring watch can trigger again before the follow-up work is finished.
 - Record the result. The wait stays `triggered` in every case:
 
 | Result | Meaning | Next |
